@@ -1,6 +1,6 @@
-use sqlx::PgPool;
+use sqlx::MySqlPool;
 
 #[derive(Clone)]
 pub struct AppState {
-    pub pool: PgPool,
+    pub pool: MySqlPool,
 }

@@ -110,7 +110,8 @@ money data) and `super_admin` (manages users/roles and the main catalogs). See
 ## 3. Suggested data model (draft)
 
 Amounts are stored as exact decimals (`rust_decimal` in Rust, `DECIMAL(24,8)` in
-MySQL). Never as `f64`. MySQL 8.4; UUIDs are `CHAR(36)` generated in the app.
+MySQL). Never as `f64`. MySQL 8.4; UUIDs are `BINARY(16)` (`uuid::Uuid`)
+generated in the app.
 
 ```text
 users             id, email (unique), password_hash, role (user | super_admin), active, created_at

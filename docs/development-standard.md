@@ -194,7 +194,7 @@ Rules:
 - Versioned: `/api/v1/...`.
 - JSON only; fields `snake_case`.
 - IDs are UUIDs generated in the application (MySQL has no `gen_random_uuid()`
-  default); stored as `CHAR(36)`.
+  default) and stored as `BINARY(16)` — SQLx maps `uuid::Uuid` to binary.
 - Request/response DTOs live in `adapters/http/dto` — never serialize domain
   entities directly.
 - Timestamps on the wire are RFC 3339 UTC; calendar dates are `YYYY-MM-DD`.
@@ -234,17 +234,18 @@ Rules:
 
 - **MySQL 8.4 LTS** via SQLx (`mysql` feature, not `postgres`). Types:
   `TIMESTAMP`/`DATETIME` for time, `DECIMAL` for money, `TINYINT(1)` for booleans,
-  `CHAR(36)` for UUIDs (generated in the app), `CHECK` constraints for enums
-  (enforced from MySQL 8.0.16).
+  `BINARY(16)` for UUIDs (`uuid::Uuid`, generated in the app), `CHECK` constraints
+  for enums (enforced from MySQL 8.0.16).
 - SQLx with embedded migrations. **One logical change per migration file.** An
   applied migration is never edited — add a new one.
 - Add `sqlx::query!` / `query_as!` compile-time checked queries. Commit the
   `.sqlx/` offline cache (`cargo sqlx prepare --workspace`) and set
   `SQLX_OFFLINE=true` in CI. Unchecked `query(...)` is a last resort for dynamic
   SQL and must be reviewed; prefer `QueryBuilder` for dynamic filters.
-- `updated_at` is maintained by a **database trigger** (single shared
-  `set_updated_at()` function, one trigger per table), not by remembering it in
-  every query. Add this trigger to `transactions` and `investment_ops` now.
+- `updated_at` is maintained by the column itself
+  (`TIMESTAMP ... ON UPDATE CURRENT_TIMESTAMP`) so callers cannot forget it; use a
+  trigger only when the rule must be shared across tables. Already applied to
+  `transactions` and `investment_ops`.
 - Timestamps are stored in UTC (`TIMESTAMP`); `DATE` columns are the user's
   **local calendar date** and must never be pushed through UTC conversion.
 - Money/quantities are `NOT NULL`; currency is explicit (`default 'MXN'`).

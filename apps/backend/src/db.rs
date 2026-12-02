@@ -1,10 +1,10 @@
 use sqlx::migrate::Migrator;
-use sqlx::postgres::{PgPool, PgPoolOptions};
+use sqlx::mysql::{MySqlPool, MySqlPoolOptions};
 
 static MIGRATOR: Migrator = sqlx::migrate!("./migrations");
 
-pub async fn connect(database_url: &str) -> anyhow::Result<PgPool> {
-    let pool = PgPoolOptions::new()
+pub async fn connect(database_url: &str) -> anyhow::Result<MySqlPool> {
+    let pool = MySqlPoolOptions::new()
         .max_connections(10)
         .connect(database_url)
         .await?;
@@ -12,7 +12,7 @@ pub async fn connect(database_url: &str) -> anyhow::Result<PgPool> {
     Ok(pool)
 }
 
-pub async fn run_migrations(pool: &PgPool) -> anyhow::Result<()> {
+pub async fn run_migrations(pool: &MySqlPool) -> anyhow::Result<()> {
     MIGRATOR.run(pool).await?;
     Ok(())
 }
