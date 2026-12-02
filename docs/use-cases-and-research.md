@@ -33,7 +33,9 @@
 
 ## 2. Use cases
 
-**Actor:** a single user (you). Multi-user is out of scope for now.
+**Actors:** **multi-user from day one**, with two roles — `user` (owns their own
+money data) and `super_admin` (manages users/roles and the main catalogs). See
+`docs/auth.md` for the permission matrix.
 **Phases:** MVP = the minimum needed to stop using the sheet. V2 = automation. V3 = extras.
 
 ### 2.1 Entry and transactions
@@ -87,11 +89,13 @@
 
 | ID | Use case | Description | Phase |
 |---|---|---|---|
-| UC-40 | Secure access | Sign-in with a passkey or PIN, short sessions, automatic lock. | MVP |
+| UC-40 | Secure access | Sign-in with email + password (Argon2id); short-lived JWT access token + rotating refresh token; automatic lock. | MVP |
 | UC-41 | Secret management | Add, rotate and delete API keys. They are never shown again after saving. | V2 |
 | UC-42 | Export and back up | Export everything to CSV or Google Sheets, plus an encrypted backup. | V2 |
 | UC-43 | Install as a PWA and notifications | Installable on the phone, with a reminder to log expenses. | V2 |
 | UC-44 | Multi-currency | MXN as the base currency; USD and assets with the exchange rate of each operation's day. | MVP |
+| UC-45 | SuperAdmin catalog CRUD | Create, read, update and delete the main catalogs: categories, custodians, assets and forecast parameters. | MVP |
+| UC-46 | Manage users and roles | SuperAdmin lists users, assigns the `user`/`super_admin` role, and deactivates accounts. | MVP |
 
 ### 2.6 Acceptance criteria for the critical use cases
 
@@ -105,24 +109,31 @@
 
 ## 3. Suggested data model (draft)
 
-Amounts are stored as exact decimals (`rust_decimal` in Rust, `NUMERIC` in the database). Never as `f64`.
+Amounts are stored as exact decimals (`rust_decimal` in Rust, `DECIMAL(24,8)` in
+MySQL). Never as `f64`. MySQL 8.4; UUIDs are `CHAR(36)` generated in the app.
 
 ```text
-custodians        id, name (Revolut, Mercado Pago, Bitso, Tangem, MEXC, Phantom), type (bank | exchange | wallet | cash), active
-assets            id, symbol (MXN, USD, BTC, ETH, USDC, ...), type (fiat | stablecoin | crypto | gold), decimals
-categories        id, name (Necesario, Opcional, Extraordinario, Cultura), counts_as_real_spending
-transactions      id, date, type (income | expense | transfer), amount, currency, category_id,
+users             id, email (unique), password_hash, role (user | super_admin), active, created_at
+refresh_tokens    id, user_id, token_hash, expires_at, revoked_at, replaced_by
+custodians        id, name (Revolut, Mercado Pago, Bitso, Tangem, MEXC, Phantom), type (bank | exchange | wallet | cash), active   -- global catalog
+assets            id, symbol (MXN, USD, BTC, ETH, USDC, ...), type (fiat | stablecoin | crypto | gold), decimals               -- global catalog
+categories        id, name (Necesario, Opcional, Extraordinario, Cultura), counts_as_real_spending                          -- global catalog
+transactions      id, owner_id, date, type (income | expense | transfer), amount, currency, category_id,
                   note, custodian_id, source (manual | mercadopago | bitso | onchain | import),
-                  external_id (UNIQUE together with source), status (pending | confirmed), created_at
-investment_ops    id, date, asset_id, type (buy | sell | transfer), quantity, fiat_amount,
+                  external_id (UNIQUE together with source and owner_id), status (pending | confirmed), created_at
+investment_ops    id, owner_id, date, asset_id, type (buy | sell | transfer), quantity, fiat_amount,
                   price_usd, fee_usd, custodian_id, note, external_id, source
-balance_snapshots id, date, custodian_id, asset_id, quantity, source (api | manual)
+balance_snapshots id, owner_id, date, custodian_id, asset_id, quantity, source (api | manual)
 price_snapshots   id, date, asset_id, price_usd, price_mxn, provider
-adjustments       id, month, amount, reason           -- replaces "Ajuste de conciliación"
-sync_sources      id, type, encrypted_config, last_sync, status
+adjustments       id, owner_id, month, amount, reason  -- replaces "Ajuste de conciliación"
+sync_sources      id, owner_id, type, encrypted_config, last_sync, status
 sync_runs         id, source_id, started_at, finished_at, new_items, errors, details
-forecast_params   id, planned_monthly_savings, conservative_haircut, annual_change_volatiles, annual_yield_stables
+forecast_params   id, owner_id, planned_monthly_savings, conservative_haircut, annual_change_volatiles, annual_yield_stables
 ```
+
+Every user-owned row carries `owner_id` and is always queried scoped to the
+authenticated user. `super_admin` manages users/roles and shared catalogs, not
+other users' financial rows.
 
 ---
 
@@ -215,18 +226,18 @@ Each topic lists what we already know, the open questions and the expected deliv
 
 ### Topic 6. Rust backend architecture
 
-- Web framework (Axum), data access (SQLx), database (PostgreSQL, or SQLite for a single user), migrations.
+- Web framework (Axum), data access (SQLx), database (**MySQL 8.4**, multi-user), migrations.
 - Scheduled jobs for syncing (tokio-cron-scheduler, apalis or similar) with retries and logging to `sync_runs`.
 - Money handling with `rust_decimal` and rounding rules.
 - Encryption of secrets at rest (for example `age`, libsodium, or envelope encryption with a master key kept outside the database).
-- Authentication with passkeys (WebAuthn, the `webauthn-rs` crate) and sessions.
-- Hosting: fixed outbound IP (see topic 2), cost and backups.
+- Authentication with **JWT** (short-lived access token + rotating refresh token) and a password credential (Argon2id). See `docs/auth.md`.
+- Hosting: single AWS EC2 behind nginx (see `docs/provision.md`); fixed outbound IP (see topic 2).
 
 **Deliverable:** a repo skeleton with a health route, initial migrations and an example job.
 
 ### Topic 7. PWA frontend
 
-- Framework decision: Vite + React or SvelteKit versus Next.js (see the earlier discussion). Criterion: the app is private and behind a login, so SSR adds little.
+- Framework decision: **Next.js (App Router, TypeScript)** is chosen; vanilla JS/HTML is the long-term migration target. Components follow Atomic Design (see `docs/development-standard.md`).
 - Offline-first: IndexedDB, a queue of pending operations and conflict resolution when syncing.
 - Service worker and caching strategy (Workbox or Serwist).
 - Push notifications in a PWA, especially on iOS (installation requirements). **To verify**.
@@ -282,10 +293,16 @@ Each topic lists what we already know, the open questions and the expected deliv
 
 ---
 
-## 7. Open questions for you
+## 7. Resolved decisions & remaining questions
 
+Resolved:
+1. **Multi-user from day one** with roles `user` and `super_admin` (`docs/auth.md`).
+2. **Hosting:** a single AWS EC2 behind nginx, Docker Compose, Jenkins
+   (`docs/provision.md`).
+3. **Database:** MySQL 8.4.
+4. **Frontend:** Next.js (App Router, TypeScript), PWA, vanilla-JS migration path.
+5. **Auth:** JWT access + refresh tokens, password credential (Argon2id).
+
+Remaining:
 1. Do MEXC, Revolut and Phantom go into the app? Your sheet uses them as custodians but you did not list them as sources to connect. MEXC and Phantom could be covered with CSV or on-chain reads.
-2. Will the app be just for you, or might it open to other people later? That changes the security and secrets design.
-3. Where will you host the backend (VPS, home server, cloud)? It affects the fixed IP, backups and cost.
-4. PostgreSQL or SQLite? For a single user, SQLite simplifies a lot.
-5. How important is full offline mode from the MVP?
+2. How important is full offline mode from the MVP?

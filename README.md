@@ -1,8 +1,11 @@
 # Spendly
 
-Personal finance app: a Rust backend (Axum + SQLx + PostgreSQL) and a PWA frontend.
+Personal finance app: a Rust backend (Axum + SQLx + MySQL) and a PWA frontend.
 See [`docs/use-cases-and-research.md`](docs/use-cases-and-research.md) for the product
-scope, use cases, data model and research topics.
+scope, use cases, data model and research topics. Engineering conventions are in
+[`docs/development-standard.md`](docs/development-standard.md), infrastructure and
+deployment in [`docs/provision.md`](docs/provision.md), and auth/roles in
+[`docs/auth.md`](docs/auth.md).
 
 The app is read-only with respect to money: it records and analyses, it never moves funds.
 
@@ -30,7 +33,7 @@ docs/                 Product research and specs
 ## Prerequisites
 
 - Rust (stable, edition 2024)
-- PostgreSQL 16 (or Docker)
+- MySQL 8.4 (or Docker)
 - Node.js 20+ and pnpm
 - `sqlx-cli` (optional, for managing migrations manually)
 
@@ -40,7 +43,7 @@ docs/                 Product research and specs
 
 ```bash
 cp .env.example .env
-docker compose up -d          # start PostgreSQL
+docker compose up -d          # start MySQL
 cargo run -p spendly-backend  # runs migrations on startup
 ```
 
