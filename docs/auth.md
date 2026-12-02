@@ -21,6 +21,9 @@ context required by `docs/evaluation_criteria.md` [1] and the auth rules in
 Passkeys are a future addition, not part of v1. The JWT layer is unchanged if
 passkeys are added later.
 
+**Explicitly out of scope for v1 (will be added later):** MFA / second factor,
+password reset, and email verification at registration.
+
 ---
 
 ## 2. Roles
@@ -162,7 +165,7 @@ admin deactivation).
 
 ```sql
 CREATE TABLE users (
-  id            CHAR(36) PRIMARY KEY,
+  id            BINARY(16) PRIMARY KEY,
   email         VARCHAR(255) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   role          ENUM('user','super_admin') NOT NULL DEFAULT 'user',
@@ -173,13 +176,13 @@ CREATE TABLE users (
 );
 
 CREATE TABLE refresh_tokens (
-  id          CHAR(36) PRIMARY KEY,
-  user_id     CHAR(36) NOT NULL,
-  family_id   CHAR(36) NOT NULL,
+  id          BINARY(16) PRIMARY KEY,
+  user_id     BINARY(16) NOT NULL,
+  family_id   BINARY(16) NOT NULL,
   token_hash  CHAR(64) NOT NULL UNIQUE,
   expires_at  TIMESTAMP NOT NULL,
   revoked_at  TIMESTAMP NULL,
-  replaced_by CHAR(36) NULL,
+  replaced_by BINARY(16) NULL,
   created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
@@ -187,7 +190,7 @@ CREATE TABLE refresh_tokens (
 -- audit_log: actor_id, action, target, result, trace_id, created_at
 ```
 
-`owner_id CHAR(36) NOT NULL` is added to every user-owned table (transactions,
+`owner_id BINARY(16) NOT NULL` is added to every user-owned table (transactions,
 investment_ops, balance_snapshots, adjustments, sync_sources, forecast_params).
 
 ---
@@ -242,9 +245,11 @@ Scenarios to write before implementation (per `docs/development-standard.md` §7
 
 ---
 
-## 11. Open decisions
+## 11. Deferred (future work)
 
-1. Email verification at registration (recommended before public launch).
-2. Password reset flow (email token or admin-assisted).
-3. MFA/passkeys as a second factor (future; JWT layer unchanged).
-4. Single role per user (v1) vs `user_roles` (only if a real need appears).
+Out of scope for v1, to be integrated later without changing the JWT model:
+
+1. **Email verification** at registration.
+2. **Password reset** flow (email token or admin-assisted).
+3. **MFA / passkeys** as a second factor.
+4. Multi-role users (`user_roles` join table) — v1 keeps one role per user.
