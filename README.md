@@ -1,0 +1,59 @@
+# Spendly
+
+Personal finance app: a Rust backend (Axum + SQLx + PostgreSQL) and a PWA frontend.
+See [`docs/use-cases-and-research.md`](docs/use-cases-and-research.md) for the product
+scope, use cases, data model and research topics.
+
+The app is read-only with respect to money: it records and analyses, it never moves funds.
+
+## Repository layout
+
+```text
+apps/
+  backend/            Rust/Axum API
+    migrations/       SQLx migrations
+    src/
+      config.rs       Environment configuration
+      db.rs           Connection pool + migrations
+      error.rs        Shared error type and HTTP mapping
+      state.rs        Shared application state
+      routes/         HTTP handlers (health, versioned API)
+      domain/         Domain models (exact decimals, never f64)
+      jobs.rs         Background worker loop (sync/prices later)
+  frontend/           PWA (to be scaffolded)
+docs/                 Product research and specs
+```
+
+## Prerequisites
+
+- Rust (stable, edition 2024)
+- PostgreSQL 16 (or Docker)
+- `sqlx-cli` (optional, for managing migrations manually)
+
+## Getting started
+
+```bash
+cp .env.example .env
+docker compose up -d          # start PostgreSQL
+cargo run -p spendly-backend  # runs migrations on startup
+```
+
+The API listens on `http://localhost:8080`.
+
+```bash
+curl localhost:8080/health      # {"status":"ok"}
+curl localhost:8080/health/db   # {"status":"ok","database":"ok"}
+```
+
+## Development
+
+```bash
+cargo check
+cargo clippy --all-targets -- -D warnings
+cargo fmt --check
+```
+
+## Migrations
+
+Migrations live in `apps/backend/migrations` and are applied automatically on startup.
+To add one, create a new `NNNN_description.sql` file (e.g. `0002_add_sync_tables.sql`).
