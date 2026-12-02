@@ -20,7 +20,10 @@ apps/
       routes/         HTTP handlers (health, versioned API)
       domain/         Domain models (exact decimals, never f64)
       jobs.rs         Background worker loop (sync/prices later)
-  frontend/           PWA (to be scaffolded)
+  frontend/           Next.js (App Router) PWA
+    public/           Manifest, icons, service worker, offline fallback
+    src/app/          App Router pages, layout and metadata
+    src/components/   PWA registration and install prompt
 docs/                 Product research and specs
 ```
 
@@ -28,9 +31,12 @@ docs/                 Product research and specs
 
 - Rust (stable, edition 2024)
 - PostgreSQL 16 (or Docker)
+- Node.js 20+ and pnpm
 - `sqlx-cli` (optional, for managing migrations manually)
 
 ## Getting started
+
+### Backend
 
 ```bash
 cp .env.example .env
@@ -45,12 +51,33 @@ curl localhost:8080/health      # {"status":"ok"}
 curl localhost:8080/health/db   # {"status":"ok","database":"ok"}
 ```
 
+### Frontend
+
+```bash
+cd apps/frontend
+cp .env.example .env
+pnpm install
+pnpm dev                        # http://localhost:3000
+```
+
+The frontend is a Next.js App Router PWA. The service worker only runs in a
+production build (`pnpm build && pnpm start`); see
+[`apps/frontend/README.md`](apps/frontend/README.md) for PWA details.
+
 ## Development
 
 ```bash
 cargo check
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
+```
+
+Frontend:
+
+```bash
+cd apps/frontend
+pnpm lint
+pnpm build
 ```
 
 ## Migrations
