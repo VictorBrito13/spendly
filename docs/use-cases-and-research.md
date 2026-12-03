@@ -303,6 +303,8 @@ Resolved:
 3. **Database:** MySQL 8.4.
 4. **Frontend:** Next.js (App Router, TypeScript), PWA, vanilla-JS migration path.
 5. **Auth:** JWT access + refresh tokens, password credential (Argon2id).
+6. **Auth deferrals:** no password reset, no MFA and no email verification for now
+   — all three are future additions (`docs/auth.md` §11).
 
 Remaining:
 1. Do MEXC, Revolut and Phantom go into the app? Your sheet uses them as custodians but you did not list them as sources to connect. MEXC and Phantom could be covered with CSV or on-chain reads.

@@ -1,6 +1,6 @@
 use std::net::SocketAddr;
 
-use spendly_backend::{config::Config, db, jobs, routes, state::AppState};
+use spendly_backend::shared::{config::Config, db, jobs, router, state::AppState};
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -16,7 +16,7 @@ async fn main() -> anyhow::Result<()> {
     let state = AppState { pool };
     jobs::spawn(state.clone());
 
-    let app = routes::router(state);
+    let app = router::build(state);
     let addr = SocketAddr::from(([0, 0, 0, 0], config.port));
     let listener = tokio::net::TcpListener::bind(addr).await?;
 

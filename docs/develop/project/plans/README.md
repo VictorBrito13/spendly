@@ -1,0 +1,67 @@
+# Plans
+
+One plan per roadmap module. Naming: `<NN>-<module>.md`, where `NN` matches the
+roadmap order (e.g. `01-auth.md`). A plan is written **before** any code for that
+module and reviewed together.
+
+## Plan template
+
+Copy this skeleton for a new plan:
+
+```markdown
+# <NN>. <Module> — Plan
+
+Status: proposed | reviewed | executing | done
+Roadmap ref: m<phase>.<n> — roadmap.md
+
+## Goal
+One paragraph: what this module delivers and why.
+
+## Scope
+- Use cases covered: UC-…
+- Out of scope (deferred to): …
+
+## Dependencies
+- Requires: …
+- Enables: …
+
+## Design
+### Domain
+Entities, value objects, invariants, errors.
+### Application
+Use cases (function-level list) and ports (traits).
+### Adapters
+- http: routes, DTOs, guards
+- persistence: tables, queries
+- (other adapters as needed)
+
+## Data model
+Migration file(s) and key DDL notes (MySQL 8.4 types).
+
+## API
+| Method | Path | Role | Notes |
+
+## Security
+AuthZ rules, ownership scoping, secrets, validation.
+
+## Tests (BDD — write first)
+- given … when … then …  (unit / integration / e2e)
+
+## Tasks
+- [ ] …
+
+## Acceptance criteria
+- …
+
+## Open questions
+- …
+```
+
+## Rules
+
+- Plans are numbered in roadmap order; a module's plan file must exist before
+  implementation starts.
+- Update the module's status in `../roadmap.md` when the plan is written and when
+  the module ships.
+- Keep plans honest: mark deviations as "Deviation" sections instead of silently
+  editing scope after execution started.

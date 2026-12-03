@@ -13,21 +13,22 @@ The app is read-only with respect to money: it records and analyses, it never mo
 
 ```text
 apps/
-  backend/            Rust/Axum API
+  backend/            Rust/Axum API (feature-based + hexagonal per feature)
     migrations/       SQLx migrations
     src/
-      config.rs       Environment configuration
-      db.rs           Connection pool + migrations
-      error.rs        Shared error type and HTTP mapping
-      state.rs        Shared application state
-      routes/         HTTP handlers (health, versioned API)
-      domain/         Domain models (exact decimals, never f64)
-      jobs.rs         Background worker loop (sync/prices later)
+      features/       one folder per feature (health, transactions, ...)
+        <feature>/
+          domain/       entities, value objects, errors, ports
+          application/  use cases
+          adapters/     http, persistence (and other I/O)
+      shared/         cross-cutting kernel: config, db, state, error, jobs
+      lib.rs
+      main.rs         binary edge
   frontend/           Next.js (App Router) PWA
     public/           Manifest, icons, service worker, offline fallback
     src/app/          App Router pages, layout and metadata
     src/components/   PWA registration and install prompt
-docs/                 Product research and specs
+docs/                 Standards, provision runbook, auth, roadmap and plans
 ```
 
 ## Prerequisites
@@ -82,6 +83,19 @@ cd apps/frontend
 pnpm lint
 pnpm build
 ```
+
+### Git hooks
+
+Local hooks are managed by [lefthook](https://github.com/evilmartians/lefthook)
+(fmt + clippy on commit, Conventional Commits check, tests on push). Install once
+per clone:
+
+```bash
+cargo install lefthook
+lefthook install
+```
+
+CI (Jenkins) remains the source of truth; bypass hooks only in emergencies.
 
 ## Migrations
 

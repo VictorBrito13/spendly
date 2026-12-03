@@ -1,0 +1,2 @@
+# Money and quantities are exact decimals. Floats are banned in the workspace.
+disallowed-types = ["f64", "f32"]

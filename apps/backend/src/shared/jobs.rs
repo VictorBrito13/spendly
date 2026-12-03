@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::state::AppState;
+use crate::shared::state::AppState;
 
 /// Spawns the background worker loop. Replace `run_sync` with real sync jobs
 /// (Mercado Pago, Bitso, on-chain, prices) as integrations land.

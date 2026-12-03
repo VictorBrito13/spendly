@@ -1,0 +1,26 @@
+# Lefthook: fast local gates. CI is still the source of truth.
+# Install: cargo install lefthook && lefthook install
+
+pre-commit:
+  parallel: true
+  commands:
+    fmt:
+      glob: "*.rs"
+      run: cargo fmt --all
+      stage_fixed: true
+    clippy:
+      glob: "*.rs"
+      run: cargo clippy --all-targets -- -D warnings
+
+commit-msg:
+  commands:
+    conventional:
+      run: |
+        msg="$(head -n1 "{1}")"
+        echo "$msg" | grep -Eq '^(feat|fix|chore|docs|test|ci|refactor|perf|build)(\([a-z0-9_-]+\))?!?: .{1,72}$' \
+          || { echo "Commit message must follow Conventional Commits"; exit 1; }
+
+pre-push:
+  commands:
+    test:
+      run: cargo test --workspace

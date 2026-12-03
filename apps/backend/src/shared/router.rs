@@ -1,0 +1,21 @@
+use axum::Router;
+use axum::middleware;
+use tower_http::trace::TraceLayer;
+
+use crate::features;
+use crate::shared::request_id;
+use crate::shared::state::AppState;
+
+/// Builds the application router: feature routers + shared layers.
+pub fn build(state: AppState) -> Router {
+    Router::new()
+        .merge(features::health::router())
+        .nest("/api/v1", api_v1())
+        .layer(TraceLayer::new_for_http())
+        .layer(middleware::from_fn(request_id::middleware))
+        .with_state(state)
+}
+
+fn api_v1() -> Router<AppState> {
+    Router::new()
+}
