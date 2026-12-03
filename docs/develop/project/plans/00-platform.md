@@ -144,16 +144,16 @@ E2E smoke (existing):
 
 ## Tasks
 
-- [ ] Create `features/` + `shared/`; move `config`, `db`, `state`, `jobs`; move
+- [x] Create `features/` + `shared/`; move `config`, `db`, `state`, `jobs`; move
       `health` into `features/health/`; delete `src/routes/`, `src/domain/`
-- [ ] Move `Transaction` draft to `features/transactions/domain/transaction.rs`
-- [ ] Rewrite `shared/error.rs` (problem+json) + unit tests
-- [ ] Add `[workspace.lints]`, `clippy.toml` (f64/f32 disallowed), `.editorconfig`
-- [ ] Add `lefthook.yml` + install instructions in README
-- [ ] Add `deny.toml`
-- [ ] Add `Jenkinsfile` skeleton (CI stages only)
-- [ ] `cargo fmt` + fix clippy; all gates green locally
-- [ ] Update README (layout + hooks) and roadmap statuses (`m0.4–m0.6`)
+- [x] Move `Transaction` draft to `features/transactions/domain/transaction.rs`
+- [x] Rewrite `shared/error.rs` (problem+json) + unit tests
+- [x] Add `[workspace.lints]`, `clippy.toml` (f64/f32 disallowed), `.editorconfig`
+- [x] Add `lefthook.yml` + install instructions in README
+- [x] Add `deny.toml`
+- [x] Add `Jenkinsfile` skeleton (CI stages only)
+- [x] `cargo fmt` + fix clippy; all gates green locally
+- [x] Update README (layout + hooks) and roadmap statuses (`m0.4–m0.6`)
 
 ## Acceptance criteria
 
