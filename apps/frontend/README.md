@@ -14,6 +14,21 @@ pnpm start      # production server (service worker active here)
 pnpm lint
 ```
 
+## UI system
+
+- **Tailwind CSS v4** — `@import "tailwindcss"` in `src/app/globals.css`.
+- **shadcn/ui** (Radix base, "nova" preset) — configured in `components.json`;
+  theme tokens live in `src/app/globals.css` and the app runs in dark mode
+  (`class="dark"` on `<html>`).
+- Generated primitives live in `src/components/ui`. Add more with:
+
+  ```bash
+  pnpm dlx shadcn@latest add <component>
+  ```
+
+- App-specific composition stays in feature modules (`src/features/<name>/ui`)
+  using Atomic Design, per `docs/development-standard.md`.
+
 ## PWA setup
 
 The app is oriented as an installable, offline-capable PWA:

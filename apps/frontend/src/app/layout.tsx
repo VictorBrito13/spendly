@@ -2,6 +2,12 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 import { PwaRegister } from "@/components/pwa-register";
+import { Geist } from "next/font/google";
+import { cn } from "@/lib/utils";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+
+const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
   title: {
@@ -38,10 +44,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    <html lang="es" className={cn("dark font-sans", geist.variable)}>
       <body>
-        {children}
+        <TooltipProvider>{children}</TooltipProvider>
         <PwaRegister />
+        <Toaster position="top-center" richColors />
       </body>
     </html>
   );

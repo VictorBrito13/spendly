@@ -310,7 +310,8 @@ apps/frontend/src/app/
 
 Feature modules under `apps/frontend/src/features/<feature>/`
 (`domain/`, `api/`, `ui/`) compose **Atomic Design** components from
-`src/components/{atoms,molecules,organisms,templates}` — per
+`src/components/{atoms,molecules,organisms,templates}`. Those wrap the
+**shadcn/ui** primitives in `src/components/ui` (Radix + Tailwind v4) — per
 `docs/development-standard.md` §2.
 
 ---

@@ -70,12 +70,13 @@ apps/
         domain/            framework-agnostic: parsing, formatting, invariants
         api/               outbound adapter: typed fetch client for the feature
         ui/                presenters composing Atomic Design components
-    components/            Atomic Design system (presentational, reusable)
-      atoms/               smallest primitives (Button, Input, Badge)
+    components/
+      ui/                  shadcn/ui primitives (Radix + Tailwind v4, generated)
+      atoms/               smallest app primitives (wrappers around ui/)
       molecules/           small groups (SearchField, AmountInput)
       organisms/           self-contained sections (TransactionTable)
       templates/           page-level layouts without data
-    shared/                design tokens, css, fetch base, small utilities
+    lib/                   cn() + small utilities
     public/
     Dockerfile             frontend image (own Dockerfile, separate from backend)
     tests/                 FBA test root (see §7)
@@ -149,6 +150,11 @@ constraint — keep it swappable.
 - To keep the vanilla-JS migration realistic, avoid framework-specific logic in
   `domain/` and `api/`; confine Next.js/React usage to `app/`, `ui/` and
   `components/`.
+- **UI primitives come from shadcn/ui** (Radix base, Tailwind CSS v4, configured
+  in `components.json`). Add them with
+  `pnpm dlx shadcn@latest add <component>`; they land in `components/ui/` and are
+  treated as vendored primitives, not hand-rolled ones. App-specific composition
+  stays in `features/<name>/ui` and the atomic folders.
 
 ---
 
