@@ -18,8 +18,8 @@ pnpm lint
 
 - **Tailwind CSS v4** — `@import "tailwindcss"` in `src/app/globals.css`.
 - **shadcn/ui** (Radix base, "nova" preset) — configured in `components.json`;
-  theme tokens live in `src/app/globals.css` and the app runs in dark mode
-  (`class="dark"` on `<html>`).
+  theme tokens live in `src/app/globals.css` and the app follows the system
+  theme through `next-themes` (`class` strategy on `<html>`).
 - Generated primitives live in `src/components/ui`; the full set from the
   component catalog (`docs/develop/UX-UI/UI/design-system/design-system/components.md`)
   is installed. Add more with:
@@ -34,6 +34,16 @@ pnpm lint
 - Typography: IBM Plex Sans via `next/font/google` (`--font-plex-sans`).
 - App-specific composition stays in feature modules (`src/features/<name>/ui`)
   using Atomic Design, per `docs/development-standard.md`.
+
+## Auth
+
+- Pages live in `src/app/(auth)/`: `/login` and `/register`.
+- `src/features/auth` holds the API client, session helpers, `AuthProvider`
+  and `useAuth`, plus the auth template and form organisms.
+- The access token is kept in memory only; the CSRF token (not a secret) is kept
+  in `sessionStorage` because the backend scopes its cookie to `/api/v1/auth`.
+- Requests target `/api/v1/*` and are proxied to `NEXT_PUBLIC_API_URL` by a
+  rewrite in `next.config.ts`, keeping the `HttpOnly` refresh cookie same-origin.
 
 ## PWA setup
 

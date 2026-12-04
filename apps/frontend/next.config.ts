@@ -31,6 +31,17 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async rewrites() {
+    const target = (
+      process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080"
+    ).replace(/\/$/, "");
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${target}/api/:path*`,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

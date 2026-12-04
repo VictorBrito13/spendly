@@ -70,8 +70,8 @@ production build (`pnpm build && pnpm start`); see
 
 ### Auth API
 
-The auth API is implemented; the login UI is deferred until a design system
-exists (see `docs/develop/project/plans/01-auth.md`).
+The auth API is implemented, and the frontend serves the sign-in and sign-up
+screens at `/login` and `/register`.
 
 - Required env: `JWT_SECRET` (see `.env.example`).
 - Optional `SPENDLY_BOOTSTRAP_ADMIN_EMAIL` / `SPENDLY_BOOTSTRAP_ADMIN_PASSWORD`
@@ -79,6 +79,9 @@ exists (see `docs/develop/project/plans/01-auth.md`).
 - Endpoints under `/api/v1`: `POST /auth/register`, `/auth/login`,
   `/auth/refresh`, `/auth/logout`, `GET /auth/me`, `POST /auth/password`, and
   `GET|PATCH /admin/users` (`super_admin` only).
+- The frontend calls these through the Next.js `/api` rewrite, keeping requests
+  same-origin so the `HttpOnly` refresh cookie is sent. Set
+  `NEXT_PUBLIC_API_URL` to the backend origin (default `http://localhost:8080`).
 
 ## Development
 
