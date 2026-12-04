@@ -68,6 +68,17 @@ The frontend is a Next.js App Router PWA. The service worker only runs in a
 production build (`pnpm build && pnpm start`); see
 [`apps/frontend/README.md`](apps/frontend/README.md) for PWA details.
 
+### Run both applications
+
+```bash
+tools/dev.sh          # start MySQL (Docker), the API and the web app
+tools/dev.sh --no-db  # skip MySQL startup and use an existing database
+```
+
+The script creates `.env` files from the examples when missing, runs the API on
+`:8080` and the frontend on `:3000`, and stops both on Ctrl-C. MySQL is left
+running for the next start.
+
 ### Auth API
 
 The auth API is implemented, and the frontend serves the sign-in and sign-up
