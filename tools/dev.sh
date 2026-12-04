@@ -27,9 +27,6 @@ for arg in "$@"; do
   esac
 done
 
-BACKEND_PORT="${BACKEND_PORT:-${PORT:-8080}}"
-FRONTEND_PORT="${FRONTEND_PORT:-3000}"
-
 need() {
   command -v "$1" >/dev/null 2>&1 || {
     echo "Missing required command: $1" >&2
@@ -37,8 +34,58 @@ need() {
   }
 }
 
+port_in_use() {
+  local port="$1"
+  if command -v ss >/dev/null 2>&1; then
+    ss -ltn "sport = :$port" 2>/dev/null | grep -q LISTEN
+  else
+    (exec 3<>"/dev/tcp/127.0.0.1/$port") >/dev/null 2>&1
+  fi
+}
+
+# First free port at or after <preferred>, capped at <max>.
+pick_port() {
+  local preferred="$1" max="$2" port
+  if ! port_in_use "$preferred"; then
+    echo "$preferred"
+    return
+  fi
+  for ((port = preferred + 1; port <= max; port++)); do
+    if ! port_in_use "$port"; then
+      echo "$port"
+      return
+    fi
+  done
+  return 1
+}
+
+resolve_port() {
+  # resolve_port <name> <preferred> <max>
+  local name="$1" preferred="$2" max="$3" chosen
+  if [[ -n "${!name:-}" ]]; then
+    chosen="${!name}"
+    if port_in_use "$chosen"; then
+      echo "$name=$chosen is already in use." >&2
+      exit 1
+    fi
+    echo "$chosen"
+    return
+  fi
+  if ! chosen="$(pick_port "$preferred" "$max")"; then
+    echo "No free port found between $preferred and $max." >&2
+    exit 1
+  fi
+  if [[ "$chosen" != "$preferred" ]]; then
+    echo "Port $preferred is busy; using $chosen instead." >&2
+  fi
+  echo "$chosen"
+}
+
 need cargo
 need pnpm
+
+BACKEND_PORT="$(resolve_port BACKEND_PORT 8080 8099)"
+FRONTEND_PORT="$(resolve_port FRONTEND_PORT 3000 3099)"
 
 # --- environment files ------------------------------------------------------
 if [[ ! -f .env ]]; then

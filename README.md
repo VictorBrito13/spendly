@@ -76,8 +76,9 @@ tools/dev.sh --no-db  # skip MySQL startup and use an existing database
 ```
 
 The script creates `.env` files from the examples when missing, runs the API on
-`:8080` and the frontend on `:3000`, and stops both on Ctrl-C. MySQL is left
-running for the next start.
+`:8080` and the frontend on `:3000`, and stops both on Ctrl-C. If either port is
+already taken, it picks the next free one and prints the chosen URL; override
+with `BACKEND_PORT` / `FRONTEND_PORT`. MySQL is left running for the next start.
 
 ### Auth API
 
