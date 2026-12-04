@@ -15,11 +15,14 @@ rubric security context [1] (login, input validation, role validation, tokens).
 ## Scope
 
 - Use cases: **UC-40** (secure access), **UC-46** (manage users and roles).
+- **Multi-user is in scope and central**: every account is a distinct `user` with
+  its own scoping (`owner_id`); `super_admin` manages users/roles and catalogs.
 - Includes the frontend slice: login/register pages, in-memory access token,
   fetch wrapper with refresh-on-401.
 - Out of scope (deferred, `docs/auth.md` §11): MFA, password reset, email
-  verification, multi-role users. Also out of scope: catalog CRUD (`02-catalogs`),
-  full distributed rate limiting.
+  verification, and *one user holding several roles* (`user_roles` join table —
+  v1 keeps a single role per account). Also out of scope: catalog CRUD
+  (`02-catalogs`), full distributed rate limiting.
 
 ## Dependencies
 

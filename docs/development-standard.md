@@ -87,6 +87,7 @@ docs/
   evaluation_criteria.md   rubric the project must satisfy
   provision.md             EC2 / Docker / nginx / Jenkins / MySQL runbook
   auth.md                  roles, permission matrix, JWT auth
+  develop/                 project management: roadmap, per-module plans, database ERD
   adr/                     Architecture Decision Records
   glossary.md              Spanish term → canonical code identifier
 ```
