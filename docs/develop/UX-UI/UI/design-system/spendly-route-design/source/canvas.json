@@ -1,0 +1,410 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-04T04:24:34Z"
+ },
+ "title": "Spendly: all route designs",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1480,
+   "h": 1640,
+   "title": "Notebook: palette and tokens"
+  },
+  "auth-login.dc.html": {
+   "x": 0,
+   "y": 2400,
+   "w": 1280,
+   "h": 760,
+   "title": "/login"
+  },
+  "auth-register.dc.html": {
+   "x": 1360,
+   "y": 2400,
+   "w": 1280,
+   "h": 860,
+   "title": "/register"
+  },
+  "sys-offline.dc.html": {
+   "x": 2720,
+   "y": 2400,
+   "w": 1280,
+   "h": 640,
+   "title": "/offline"
+  },
+  "sys-403.dc.html": {
+   "x": 0,
+   "y": 3380,
+   "w": 1280,
+   "h": 640,
+   "title": "/403"
+  },
+  "sys-404.dc.html": {
+   "x": 1360,
+   "y": 3380,
+   "w": 1280,
+   "h": 640,
+   "title": "/404"
+  },
+  "auth-login-dark.dc.html": {
+   "x": 2720,
+   "y": 3380,
+   "w": 1280,
+   "h": 760,
+   "title": "/login (dark)"
+  },
+  "app-dashboard.dc.html": {
+   "x": 0,
+   "y": 4600,
+   "w": 1280,
+   "h": 1060,
+   "title": "/ Dashboard"
+  },
+  "app-dashboard-dark.dc.html": {
+   "x": 1360,
+   "y": 4600,
+   "w": 1280,
+   "h": 1060,
+   "title": "/ Dashboard (dark)"
+  },
+  "app-insights.dc.html": {
+   "x": 2720,
+   "y": 4600,
+   "w": 1280,
+   "h": 860,
+   "title": "/insights Insights"
+  },
+  "app-transactions.dc.html": {
+   "x": 0,
+   "y": 6120,
+   "w": 1280,
+   "h": 860,
+   "title": "/transactions Transactions"
+  },
+  "app-transactions-dark.dc.html": {
+   "x": 1360,
+   "y": 6120,
+   "w": 1280,
+   "h": 860,
+   "title": "/transactions Transactions (dark)"
+  },
+  "app-transactions-new.dc.html": {
+   "x": 2720,
+   "y": 6120,
+   "w": 1280,
+   "h": 760,
+   "title": "/transactions/new"
+  },
+  "app-transactions-detail.dc.html": {
+   "x": 0,
+   "y": 7100,
+   "w": 1280,
+   "h": 760,
+   "title": "/transactions/[id]"
+  },
+  "app-capture.dc.html": {
+   "x": 1360,
+   "y": 7100,
+   "w": 1280,
+   "h": 760,
+   "title": "/capture"
+  },
+  "app-investments.dc.html": {
+   "x": 0,
+   "y": 8320,
+   "w": 1280,
+   "h": 860,
+   "title": "/investments"
+  },
+  "app-investments-new.dc.html": {
+   "x": 1360,
+   "y": 8320,
+   "w": 1280,
+   "h": 760,
+   "title": "/investments/new"
+  },
+  "app-investments-detail.dc.html": {
+   "x": 2720,
+   "y": 8320,
+   "w": 1280,
+   "h": 860,
+   "title": "/investments/[id]"
+  },
+  "app-imports.dc.html": {
+   "x": 0,
+   "y": 9640,
+   "w": 1280,
+   "h": 760,
+   "title": "/imports"
+  },
+  "app-imports-detail.dc.html": {
+   "x": 1360,
+   "y": 9640,
+   "w": 1280,
+   "h": 760,
+   "title": "/imports/[id]"
+  },
+  "app-integrations.dc.html": {
+   "x": 2720,
+   "y": 9640,
+   "w": 1280,
+   "h": 700,
+   "title": "/integrations"
+  },
+  "app-integrations-detail.dc.html": {
+   "x": 0,
+   "y": 10520,
+   "w": 1280,
+   "h": 900,
+   "title": "/integrations/[source]"
+  },
+  "app-reconciliation.dc.html": {
+   "x": 1360,
+   "y": 10520,
+   "w": 1280,
+   "h": 700,
+   "title": "/reconciliation"
+  },
+  "app-exports.dc.html": {
+   "x": 2720,
+   "y": 10520,
+   "w": 1280,
+   "h": 640,
+   "title": "/exports"
+  },
+  "app-recurring.dc.html": {
+   "x": 0,
+   "y": 11880,
+   "w": 1280,
+   "h": 700,
+   "title": "/recurring"
+  },
+  "app-budgets.dc.html": {
+   "x": 1360,
+   "y": 11880,
+   "w": 1280,
+   "h": 720,
+   "title": "/budgets"
+  },
+  "app-goals.dc.html": {
+   "x": 2720,
+   "y": 11880,
+   "w": 1280,
+   "h": 640,
+   "title": "/goals"
+  },
+  "app-comparison.dc.html": {
+   "x": 0,
+   "y": 12720,
+   "w": 1280,
+   "h": 700,
+   "title": "/comparison"
+  },
+  "app-settings.dc.html": {
+   "x": 0,
+   "y": 13880,
+   "w": 1280,
+   "h": 900,
+   "title": "/settings"
+  },
+  "app-settings-security.dc.html": {
+   "x": 1360,
+   "y": 13880,
+   "w": 1280,
+   "h": 900,
+   "title": "/settings/security"
+  },
+  "app-admin.dc.html": {
+   "x": 2720,
+   "y": 13880,
+   "w": 1280,
+   "h": 860,
+   "title": "/admin"
+  },
+  "app-admin-users.dc.html": {
+   "x": 0,
+   "y": 14900,
+   "w": 1280,
+   "h": 760,
+   "title": "/admin/users"
+  },
+  "app-admin-catalogs.dc.html": {
+   "x": 1360,
+   "y": 14900,
+   "w": 1280,
+   "h": 640,
+   "title": "/admin/catalogs"
+  },
+  "app-admin-catalog-kind.dc.html": {
+   "x": 2720,
+   "y": 14900,
+   "w": 1280,
+   "h": 760,
+   "title": "/admin/catalogs/[kind]"
+  },
+  "auth-login-mobile.dc.html": {
+   "x": 0,
+   "y": 16120,
+   "w": 390,
+   "h": 844,
+   "title": "/login (mobile)"
+  },
+  "app-dashboard-mobile.dc.html": {
+   "x": 470,
+   "y": 16120,
+   "w": 390,
+   "h": 844,
+   "title": "/ Dashboard (mobile)"
+  },
+  "app-dashboard-mobile-dark.dc.html": {
+   "x": 940,
+   "y": 16120,
+   "w": 390,
+   "h": 844,
+   "title": "/ Dashboard (mobile, dark)"
+  },
+  "app-transactions-mobile.dc.html": {
+   "x": 1410,
+   "y": 16120,
+   "w": 390,
+   "h": 844,
+   "title": "/transactions (mobile)"
+  },
+  "app-transactions-new-mobile.dc.html": {
+   "x": 1880,
+   "y": 16120,
+   "w": 390,
+   "h": 844,
+   "title": "/transactions/new (mobile)"
+  },
+  "app-capture-mobile.dc.html": {
+   "x": 2350,
+   "y": 16120,
+   "w": 390,
+   "h": 844,
+   "title": "/capture (mobile)"
+  },
+  "app-investments-mobile.dc.html": {
+   "x": 0,
+   "y": 17084,
+   "w": 390,
+   "h": 844,
+   "title": "/investments (mobile)"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "auth-login.dc.html",
+  "auth-register.dc.html",
+  "sys-offline.dc.html",
+  "sys-403.dc.html",
+  "sys-404.dc.html",
+  "auth-login-dark.dc.html",
+  "app-dashboard.dc.html",
+  "app-dashboard-dark.dc.html",
+  "app-insights.dc.html",
+  "app-transactions.dc.html",
+  "app-transactions-dark.dc.html",
+  "app-transactions-new.dc.html",
+  "app-transactions-detail.dc.html",
+  "app-capture.dc.html",
+  "app-investments.dc.html",
+  "app-investments-new.dc.html",
+  "app-investments-detail.dc.html",
+  "app-imports.dc.html",
+  "app-imports-detail.dc.html",
+  "app-integrations.dc.html",
+  "app-integrations-detail.dc.html",
+  "app-reconciliation.dc.html",
+  "app-exports.dc.html",
+  "app-recurring.dc.html",
+  "app-budgets.dc.html",
+  "app-goals.dc.html",
+  "app-comparison.dc.html",
+  "app-settings.dc.html",
+  "app-settings-security.dc.html",
+  "app-admin.dc.html",
+  "app-admin-users.dc.html",
+  "app-admin-catalogs.dc.html",
+  "app-admin-catalog-kind.dc.html",
+  "auth-login-mobile.dc.html",
+  "app-dashboard-mobile.dc.html",
+  "app-dashboard-mobile-dark.dc.html",
+  "app-transactions-mobile.dc.html",
+  "app-transactions-new-mobile.dc.html",
+  "app-capture-mobile.dc.html",
+  "app-investments-mobile.dc.html"
+ ],
+ "notes": {
+  "g0": {
+   "x": 0,
+   "y": 40,
+   "text": "Palette and tokens",
+   "kind": "title1",
+   "maxW": 1480
+  },
+  "g1": {
+   "x": 0,
+   "y": 2140,
+   "text": "Auth and system states",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "g2": {
+   "x": 0,
+   "y": 4340,
+   "text": "Dashboard and insights",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "g3": {
+   "x": 0,
+   "y": 5860,
+   "text": "Transactions and capture",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "g4": {
+   "x": 0,
+   "y": 8060,
+   "text": "Investments",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "g5": {
+   "x": 0,
+   "y": 9380,
+   "text": "Data: imports, integrations and reconciliation",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "g6": {
+   "x": 0,
+   "y": 11620,
+   "text": "Plan",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "g7": {
+   "x": 0,
+   "y": 13620,
+   "text": "Settings and admin",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "g8": {
+   "x": 0,
+   "y": 15860,
+   "text": "Mobile",
+   "kind": "title1",
+   "maxW": 4000
+  }
+ },
+ "designSystems": []
+}
