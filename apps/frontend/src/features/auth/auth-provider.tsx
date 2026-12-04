@@ -12,6 +12,7 @@ type AuthContextValue = {
   user: User | null
   status: AuthStatus
   isAuthenticated: boolean
+  sessionExpired: boolean
   login: (email: string, password: string) => Promise<Session>
   register: (email: string, password: string) => Promise<User>
   logout: () => Promise<void>
@@ -23,6 +24,7 @@ const AuthContext = React.createContext<AuthContextValue | null>(null)
 
 function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<User | null>(null)
+  const [sessionExpired, setSessionExpired] = React.useState(false)
   const [status, setStatus] = React.useState<AuthStatus>(() =>
     typeof window !== "undefined" && getCsrfToken()
       ? "loading"
@@ -55,6 +57,7 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const applySession = React.useCallback((session: Session) => {
     setUser(session.user)
+    setSessionExpired(false)
     setStatus("authenticated")
     return session
   }, [])
@@ -75,15 +78,25 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
   )
 
   const refresh = React.useCallback(async () => {
-    const session = await authApi.refresh()
-    return applySession(session)
-  }, [applySession])
+    try {
+      const session = await authApi.refresh()
+      return applySession(session)
+    } catch (error) {
+      if (status === "authenticated") {
+        setSessionExpired(true)
+        setUser(null)
+        setStatus("unauthenticated")
+      }
+      throw error
+    }
+  }, [applySession, status])
 
   const logout = React.useCallback(async () => {
     try {
       await authApi.logout()
     } finally {
       setUser(null)
+      setSessionExpired(false)
       setStatus("unauthenticated")
     }
   }, [])
@@ -100,13 +113,23 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       status,
       isAuthenticated: status === "authenticated",
+      sessionExpired,
       login,
       register,
       logout,
       refresh,
       changePassword,
     }),
-    [user, status, login, register, logout, refresh, changePassword]
+    [
+      user,
+      status,
+      sessionExpired,
+      login,
+      register,
+      logout,
+      refresh,
+      changePassword,
+    ]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
