@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import "./globals.css";
 
 import { PwaRegister } from "@/components/pwa-register";
@@ -15,6 +16,9 @@ const plex = IBM_Plex_Sans({
   variable: "--font-plex-sans",
   display: "swap",
 });
+
+// The app is dynamically rendered so the CSP proxy can inject a per-request nonce.
+export const instant = false
 
 export const metadata: Metadata = {
   title: {
@@ -49,7 +53,9 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined
+
   return (
     <html
       lang="es"
@@ -62,6 +68,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           defaultTheme="system"
           enableSystem
           disableTransitionOnChange
+          nonce={nonce}
         >
           <AuthProvider>
             <TooltipProvider>{children}</TooltipProvider>

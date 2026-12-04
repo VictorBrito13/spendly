@@ -94,6 +94,8 @@ screens at `/login` and `/register`.
 - The frontend calls these through the Next.js `/api` rewrite, keeping requests
   same-origin so the `HttpOnly` refresh cookie is sent. Set
   `NEXT_PUBLIC_API_URL` to the backend origin (default `http://localhost:8080`).
+- Registration signs the new account in automatically and opens the dashboard
+  at `/`, which is protected by a client-side session gate.
 
 ## Development
 

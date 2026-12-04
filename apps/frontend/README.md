@@ -44,6 +44,18 @@ pnpm lint
   in `sessionStorage` because the backend scopes its cookie to `/api/v1/auth`.
 - Requests target `/api/v1/*` and are proxied to `NEXT_PUBLIC_API_URL` by a
   rewrite in `next.config.ts`, keeping the `HttpOnly` refresh cookie same-origin.
+- Registration validates with zod, then signs the new account in automatically
+  and lands on the dashboard at `/`.
+
+## Security
+
+- `src/proxy.ts` sets a per-request nonce Content Security Policy plus
+  `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`. Nonces
+  require dynamic rendering; the root layout reads `x-nonce`.
+- `/` lives in the `(app)` group behind a client auth gate (`SplashGate` while
+  the session resolves, redirect to `/login?next=` when it does not).
+- `public/sw.js` never intercepts or caches `/api/*` traffic.
+- Access tokens stay in memory; only the non-secret CSRF token is persisted.
 
 ## PWA setup
 
