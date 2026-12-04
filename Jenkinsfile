@@ -6,6 +6,11 @@ pipeline {
         ansiColor('xterm')
     }
 
+    environment {
+        // Build against the committed SQLx offline cache (no live DB needed).
+        SQLX_OFFLINE = 'true'
+    }
+
     stages {
         stage('Checkout') {
             steps {
@@ -15,6 +20,8 @@ pipeline {
 
         stage('Backend CI') {
             steps {
+                // TODO: provide a MySQL service and DATABASE_URL from Jenkins
+                // credentials; #[sqlx::test] integration tests create temp DBs.
                 sh 'cargo fmt --check'
                 sh 'cargo clippy --all-targets -- -D warnings'
                 sh 'cargo test --workspace'

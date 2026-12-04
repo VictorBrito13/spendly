@@ -1,6 +1,11 @@
 use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::Duration;
 
-use spendly_backend::shared::{config::Config, db, jobs, router, state::AppState};
+use spendly_backend::features::auth;
+use spendly_backend::shared::{
+    config::Config, db, jobs, rate_limit::RateLimiter, router, state::AppState,
+};
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -13,7 +18,19 @@ async fn main() -> anyhow::Result<()> {
     let pool = db::connect(&config.database_url).await?;
     db::run_migrations(&pool).await?;
 
-    let state = AppState { pool };
+    let auth = auth::build(&config, pool.clone());
+    auth.bootstrap_admin(
+        config.bootstrap_admin_email.as_deref(),
+        config.bootstrap_admin_password.as_deref(),
+    )
+    .await?;
+
+    let state = AppState {
+        pool,
+        auth,
+        cookie_secure: config.cookie_secure(),
+        rate_limiter: Arc::new(RateLimiter::new(20, Duration::from_secs(60))),
+    };
     jobs::spawn(state.clone());
 
     let app = router::build(state);
