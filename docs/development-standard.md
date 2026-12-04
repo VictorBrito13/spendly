@@ -77,6 +77,7 @@ apps/
       organisms/           self-contained sections (TransactionTable)
       templates/           page-level layouts without data
     lib/                   cn() + small utilities
+    styles/tokens.css      design tokens (reference: docs/develop/UX-UI/UI/design-system)
     public/
     Dockerfile             frontend image (own Dockerfile, separate from backend)
     tests/                 FBA test root (see §7)

@@ -9,7 +9,6 @@ system exists; this is that system.
 ```text
 design-system/
   README.md                  this index, route table, open questions
-  architecture.md            backend, API, data, sync, security, deployment (separate from the visual system)
   00-design-principles.md    direction, principles, app shell, state patterns, voice
   01-color-palette.md        palette, semantic roles, light/dark, charts, contrast audit
   02-tailwind-tokens.md      Tailwind v4 tokens, typography, spacing, shape, motion, recipes
