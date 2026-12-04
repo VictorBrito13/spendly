@@ -3,6 +3,8 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
 
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -14,30 +16,29 @@ import { useOnlineStatus } from "@/hooks/use-online-status"
 
 import { ApiError } from "../api/client"
 import { useAuth } from "../auth-provider"
+import {
+  EMAIL_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  registerSchema,
+  type RegisterValues,
+} from "../domain/schemas"
 import { describeAuthError, type FormAlertState } from "./auth-errors"
 import { FormAlert } from "./form-alert"
 
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
-const MIN_PASSWORD_LENGTH = 12
-
-type FieldErrors = {
-  email?: string
-  password?: string
-  repeat?: string
-}
-
 function RegisterForm() {
   const router = useRouter()
-  const { register, status } = useAuth()
+  const { register, login, status } = useAuth()
   const online = useOnlineStatus()
 
-  const [email, setEmail] = React.useState("")
-  const [password, setPassword] = React.useState("")
-  const [repeat, setRepeat] = React.useState("")
-  const [errors, setErrors] = React.useState<FieldErrors>({})
+  const form = useForm<RegisterValues>({
+    resolver: zodResolver(registerSchema),
+    mode: "onBlur",
+    reValidateMode: "onChange",
+    defaultValues: { email: "", password: "", repeat: "" },
+  })
+
   const [formError, setFormError] = React.useState<FormAlertState | null>(null)
   const [emailTaken, setEmailTaken] = React.useState(false)
-  const [pending, setPending] = React.useState(false)
   const [cooldown, setCooldown] = React.useState(0)
 
   const alertRef = React.useRef<HTMLDivElement>(null)
@@ -59,32 +60,13 @@ function RegisterForm() {
     if (formError) alertRef.current?.focus()
   }, [formError])
 
-  const validate = () => {
-    const next: FieldErrors = {}
-    if (!email.trim()) next.email = "Ingresa tu correo."
-    else if (!EMAIL_RE.test(email.trim())) next.email = "Ingresa un correo válido."
+  const onSubmit = form.handleSubmit(async (values) => {
+    if (cooldown > 0 || !online) return
 
-    if (!password) next.password = "Elige una contraseña."
-    else if (password.length < MIN_PASSWORD_LENGTH)
-      next.password = `Mínimo ${MIN_PASSWORD_LENGTH} caracteres.`
-
-    if (!repeat) next.repeat = "Repite la contraseña."
-    else if (repeat !== password) next.repeat = "Las contraseñas no coinciden."
-
-    setErrors(next)
-    return Object.keys(next).length === 0
-  }
-
-  const submit = async () => {
-    if (pending || cooldown > 0 || !online) return
-    if (!validate()) return
-
-    setPending(true)
     setFormError(null)
     setEmailTaken(false)
     try {
-      await register(email.trim(), password)
-      router.replace("/login?registered=1")
+      await register(values.email, values.password)
     } catch (error) {
       const state = describeAuthError(error)
       if (state.rateLimited) setCooldown(30)
@@ -92,10 +74,21 @@ function RegisterForm() {
         setEmailTaken(true)
       }
       setFormError(state)
-    } finally {
-      setPending(false)
+      return
     }
-  }
+
+    // Registration returns the profile, not a session. Sign in silently so the
+    // new account lands on the dashboard; fall back to /login if that fails.
+    try {
+      await login(values.email, values.password)
+      router.replace("/")
+    } catch {
+      router.replace("/login?registered=1")
+    }
+  })
+
+  const pending = form.formState.isSubmitting
+  const { errors } = form.formState
 
   const rateLimitedMessage =
     cooldown > 0
@@ -111,8 +104,7 @@ function RegisterForm() {
         className="flex flex-col gap-5"
         noValidate
         onSubmit={(event) => {
-          event.preventDefault()
-          void submit()
+          void onSubmit(event)
         }}
       >
         <div className="flex flex-col gap-1">
@@ -152,40 +144,37 @@ function RegisterForm() {
           <FieldLabel htmlFor="register-email">Correo electrónico</FieldLabel>
           <Input
             id="register-email"
-            name="email"
             type="email"
             autoComplete="email"
             inputMode="email"
             placeholder="tu@correo.com"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            maxLength={EMAIL_MAX_LENGTH}
             aria-invalid={errors.email ? true : undefined}
             aria-describedby={errors.email ? "register-email-error" : undefined}
             disabled={pending}
             className="h-tap text-base lg:h-9 lg:text-sm"
+            {...form.register("email")}
           />
           {errors.email ? (
-            <FieldError id="register-email-error">{errors.email}</FieldError>
+            <FieldError id="register-email-error">{errors.email.message}</FieldError>
           ) : null}
         </Field>
 
         <PasswordField
           label="Contraseña"
           autoComplete="new-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          error={errors.password}
-          hint={`Mínimo ${MIN_PASSWORD_LENGTH} caracteres. Sin reglas raras: una frase larga funciona.`}
+          error={errors.password?.message}
+          hint={`Mínimo ${PASSWORD_MIN_LENGTH} caracteres. Sin reglas raras: una frase larga funciona.`}
           disabled={pending}
+          {...form.register("password")}
         />
 
         <PasswordField
           label="Repite la contraseña"
           autoComplete="new-password"
-          value={repeat}
-          onChange={(event) => setRepeat(event.target.value)}
-          error={errors.repeat}
+          error={errors.repeat?.message}
           disabled={pending}
+          {...form.register("repeat")}
         />
 
         <Button

@@ -3,6 +3,8 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
 
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -13,15 +15,9 @@ import { PasswordField } from "@/components/molecules"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 
 import { useAuth } from "../auth-provider"
+import { EMAIL_MAX_LENGTH, loginSchema, type LoginValues } from "../domain/schemas"
 import { describeAuthError, getSafeNext, type FormAlertState } from "./auth-errors"
 import { FormAlert } from "./form-alert"
-
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
-
-type FieldErrors = {
-  email?: string
-  password?: string
-}
 
 function LoginForm() {
   const router = useRouter()
@@ -34,11 +30,14 @@ function LoginForm() {
   const justRegistered = searchParams.get("registered") === "1"
   const sessionExpired = Boolean(nextParam)
 
-  const [email, setEmail] = React.useState("")
-  const [password, setPassword] = React.useState("")
-  const [errors, setErrors] = React.useState<FieldErrors>({})
+  const form = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    mode: "onBlur",
+    reValidateMode: "onChange",
+    defaultValues: { email: "", password: "" },
+  })
+
   const [formError, setFormError] = React.useState<FormAlertState | null>(null)
-  const [pending, setPending] = React.useState(false)
   const [cooldown, setCooldown] = React.useState(0)
 
   const alertRef = React.useRef<HTMLDivElement>(null)
@@ -60,32 +59,22 @@ function LoginForm() {
     if (formError) alertRef.current?.focus()
   }, [formError])
 
-  const validate = () => {
-    const next: FieldErrors = {}
-    if (!email.trim()) next.email = "Ingresa tu correo."
-    else if (!EMAIL_RE.test(email.trim())) next.email = "Ingresa un correo válido."
-    if (!password) next.password = "Ingresa tu contraseña."
-    setErrors(next)
-    return Object.keys(next).length === 0
-  }
+  const onSubmit = form.handleSubmit(async (values) => {
+    if (cooldown > 0 || !online) return
 
-  const submit = async () => {
-    if (pending || cooldown > 0 || !online) return
-    if (!validate()) return
-
-    setPending(true)
     setFormError(null)
     try {
-      await login(email.trim(), password)
+      await login(values.email, values.password)
       router.replace(nextPath)
     } catch (error) {
       const state = describeAuthError(error)
       if (state.rateLimited) setCooldown(30)
       setFormError(state)
-    } finally {
-      setPending(false)
     }
-  }
+  })
+
+  const pending = form.formState.isSubmitting
+  const { errors } = form.formState
 
   const rateLimitedMessage =
     cooldown > 0
@@ -101,8 +90,7 @@ function LoginForm() {
         className="flex flex-col gap-5"
         noValidate
         onSubmit={(event) => {
-          event.preventDefault()
-          void submit()
+          void onSubmit(event)
         }}
       >
         <div className="flex flex-col gap-1">
@@ -146,31 +134,29 @@ function LoginForm() {
           <FieldLabel htmlFor="login-email">Correo electrónico</FieldLabel>
           <Input
             id="login-email"
-            name="email"
             type="email"
             autoComplete="email"
             inputMode="email"
             placeholder="tu@correo.com"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            maxLength={EMAIL_MAX_LENGTH}
             aria-invalid={errors.email ? true : undefined}
             aria-describedby={errors.email ? "login-email-error" : undefined}
             disabled={pending}
             className="h-tap text-base lg:h-9 lg:text-sm"
+            {...form.register("email")}
           />
           {errors.email ? (
-            <FieldError id="login-email-error">{errors.email}</FieldError>
+            <FieldError id="login-email-error">{errors.email.message}</FieldError>
           ) : null}
         </Field>
 
         <PasswordField
           label="Contraseña"
           autoComplete="current-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          error={errors.password}
+          error={errors.password?.message}
           hint="Mínimo 12 caracteres."
           disabled={pending}
+          {...form.register("password")}
         />
 
         <Button
