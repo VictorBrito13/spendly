@@ -68,6 +68,18 @@ The frontend is a Next.js App Router PWA. The service worker only runs in a
 production build (`pnpm build && pnpm start`); see
 [`apps/frontend/README.md`](apps/frontend/README.md) for PWA details.
 
+### Auth API
+
+The auth API is implemented; the login UI is deferred until a design system
+exists (see `docs/develop/project/plans/01-auth.md`).
+
+- Required env: `JWT_SECRET` (see `.env.example`).
+- Optional `SPENDLY_BOOTSTRAP_ADMIN_EMAIL` / `SPENDLY_BOOTSTRAP_ADMIN_PASSWORD`
+  create the first `super_admin` on startup when none exists.
+- Endpoints under `/api/v1`: `POST /auth/register`, `/auth/login`,
+  `/auth/refresh`, `/auth/logout`, `GET /auth/me`, `POST /auth/password`, and
+  `GET|PATCH /admin/users` (`super_admin` only).
+
 ## Development
 
 ```bash
@@ -75,6 +87,16 @@ cargo check
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
+
+Integration tests use `#[sqlx::test]`, which creates temporary databases, so
+point `DATABASE_URL` at a MySQL user allowed to create them (e.g. `root`):
+
+```bash
+DATABASE_URL=mysql://root:root@localhost:3306/spendly cargo test --workspace
+```
+
+The SQLx offline cache is committed in `.sqlx/`; use `SQLX_OFFLINE=true` for
+builds without a database.
 
 Frontend:
 

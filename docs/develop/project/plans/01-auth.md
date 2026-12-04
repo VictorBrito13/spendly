@@ -1,6 +1,6 @@
 # 01. Auth & identity — Plan
 
-Status: **proposed**
+Status: **done** (2026-12-03)
 Roadmap ref: `m1.1` — `docs/develop/project/roadmap.md`
 Spec: `docs/auth.md` is the source of truth for behaviour; this plan is the
 execution contract and does not restate it in full.
@@ -17,12 +17,12 @@ rubric security context [1] (login, input validation, role validation, tokens).
 - Use cases: **UC-40** (secure access), **UC-46** (manage users and roles).
 - **Multi-user is in scope and central**: every account is a distinct `user` with
   its own scoping (`owner_id`); `super_admin` manages users/roles and catalogs.
-- Includes the frontend slice: login/register pages, in-memory access token,
-  fetch wrapper with refresh-on-401.
+- API-only in this module: the frontend auth UI is **deferred** (no design system
+  or color palette yet).
 - Out of scope (deferred, `docs/auth.md` §11): MFA, password reset, email
   verification, and *one user holding several roles* (`user_roles` join table —
   v1 keeps a single role per account). Also out of scope: catalog CRUD
-  (`02-catalogs`), full distributed rate limiting.
+  (`02-catalogs`), and the frontend auth slice.
 
 ## Dependencies
 
@@ -65,6 +65,8 @@ guard).
   `active` + `token_version`), `require_role(SuperAdmin)` guard, refresh cookie
   (`HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`), CSRF double-submit
   (`spendly_csrf` cookie + `X-CSRF-Token` header) on refresh/logout.
+- **Rate limiting is middleware** (`shared/rate_limit.rs`), applied to the
+  `/api/v1/auth/*` paths, not inlined in handlers.
 
 ### Config additions (`shared/config.rs`)
 
@@ -119,7 +121,8 @@ Integration (`#[sqlx::test]` + real MySQL) — from `docs/auth.md` §10:
 - given registration with an existing email (case-insensitive), then
   `email_taken`.
 
-E2E (Playwright, later task in this plan): register → login → me → logout.
+E2E (Playwright) is **deferred with the UI** — it lands when the frontend auth
+slice and design system exist.
 
 ## Tasks
 
@@ -133,11 +136,10 @@ E2E (Playwright, later task in this plan): register → login → me → logout.
 - [ ] Config + `AppState.auth` + main wiring
 - [ ] SQLx offline cache: install `sqlx-cli`, `cargo sqlx prepare --workspace`,
       commit `.sqlx/`, `SQLX_OFFLINE=true` in the Jenkinsfile
-- [ ] Simple in-memory per-IP rate limiter on login/register/refresh
+- [ ] Rate-limiter **middleware** on the auth paths
 - [ ] Unit + integration tests green against a real MySQL container
-- [ ] Frontend slice: login/register pages, token-in-memory fetch wrapper,
-      refresh-on-401, logout
 - [ ] README (env vars) + roadmap status update; commits on `develop`
+- [ ] (Deferred) frontend auth UI + Playwright e2e, once a design system exists
 
 ## Acceptance criteria
 
@@ -151,10 +153,24 @@ E2E (Playwright, later task in this plan): register → login → me → logout.
   `.sqlx/` committed so `SQLX_OFFLINE=true cargo check` works without a DB.
 - Wire responses use the stable problem codes from `docs/auth.md` §5.
 
-## Open questions
+## Deviations
 
-1. Frontend auth UI inside this plan (my default: yes) or split out?
-2. Rate limiting as a small in-memory limiter now (default) or as its own
-   middleware module later?
-3. Stay `HS256` single-issuer for v1 (default) — `RS256`/JWKS only if a second
-   verifier ever appears?
+- The frontend auth UI and Playwright e2e were deferred (no design system yet),
+  as decided before execution.
+- Rate limiting shipped as `shared/rate_limit.rs` middleware applied to
+  `/api/v1/auth/*`, with a fixed-window per-IP limiter (20/min).
+- Integration tests live under `apps/backend/tests/features/auth/integration/`,
+  wired from `tests/features.rs` via `#[path]`; `#[sqlx::test]` creates temporary
+  databases, so the test run needs a MySQL user allowed to create databases
+  (e.g. `root`).
+- JWT stays HS256 single-issuer; `.sqlx/` is committed and the Jenkinsfile sets
+  `SQLX_OFFLINE=true`.
+
+## Decisions (resolved before execution)
+
+1. **Frontend auth UI is deferred** — no design system or color palette yet. This
+   plan is API-only; e2e waits for the UI.
+2. **Rate limiting lives in middleware** (`shared/rate_limit.rs`), applied to the
+   auth paths, not inside handlers.
+3. **JWT stays `HS256`, single issuer** for v1; `RS256`/JWKS only if a second
+   verifier ever appears.
