@@ -17,7 +17,7 @@ Email and password sign-in. First screen of a cold start without a session.
 
 ```text
 ┌──────────────────────────┐
-│          Tally           │
+│          Spendly         │
 │                          │
 │  Iniciar sesión          │
 │  ┌────────────────────┐  │

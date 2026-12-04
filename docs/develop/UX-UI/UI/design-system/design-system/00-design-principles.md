@@ -31,7 +31,7 @@ month is going. Everything else supports those two jobs.
 
 ```text
 ┌────────────────────────────┐
-│ Tally        ◀ Dic 2026 ▶  │  TopBar (h-header) + MonthSelector
+│ Spendly      ◀ Dic 2026 ▶  │  TopBar (h-header) + MonthSelector
 ├────────────────────────────┤
 │                            │
 │  page content (p-page)     │
@@ -46,7 +46,7 @@ month is going. Everything else supports those two jobs.
 
 ```text
 ┌───────────────┬──────────────────────────────────────────┐
-│ Tally         │ Breadcrumb / title        ◀ Dic 2026 ▶  ☺│  TopBar
+│ Spendly       │ Breadcrumb / title        ◀ Dic 2026 ▶  ☺│  TopBar
 │               ├──────────────────────────────────────────┤
 │ Finanzas      │                                          │
 │  Panel        │   page content, max 80rem                │

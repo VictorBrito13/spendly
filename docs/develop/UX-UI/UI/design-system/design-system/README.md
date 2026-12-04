@@ -1,4 +1,4 @@
-# Tally design system
+# Spendly design system
 
 Status: **proposed** (2026-12-03). Visual layer for the app described in `docs/navigation-map.md`
 and `docs/use-cases-and-research.md`. The navigation map deferred visual design until a design

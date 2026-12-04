@@ -73,7 +73,7 @@ Names follow the shadcn docs (73 components listed on 2026-12-03). The docs list
 
 | Component | Origin | Built from / install | Purpose | Used by |
 |---|---|---|---|---|
-| `Logo` | custom | SVG wordmark | Tally wordmark; ink on light, paper on dark. | `/login`, `/register`, `/offline` |
+| `Logo` | custom | SVG wordmark | Spendly wordmark; ink on light, paper on dark. | `/login`, `/register`, `/offline` |
 | `MoneyText` | custom | `<span>` + `Intl.NumberFormat("es-MX")` | The only way to render an amount. Applies sign, tabular figures and the money color role. | 11 routes |
 | `AmountInput` | custom | `InputGroup` + `Input` | Decimal input with currency suffix, `inputmode="decimal"`, es-MX parsing. | 9 routes |
 | `CategoryBadge` | custom | `Badge` | Category label with its chart slot as a dot (never a full colored fill). | `/`, `/transactions`, `/investments` |

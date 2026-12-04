@@ -19,7 +19,7 @@ Answer "how am I doing this month?" in one screen, and offer the fastest way to 
 
 ```text
 ┌────────────────────────────┐
-│ Tally        ◀ Dic 2026 ▶  │  TopBar + MonthSelector
+│ Spendly      ◀ Dic 2026 ▶  │  TopBar + MonthSelector
 ├────────────────────────────┤
 │ Ahorro del mes             │
 │ +$7,042.00        ▲ 12%    │  StatCard (hero)

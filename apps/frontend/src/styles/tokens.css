@@ -1,5 +1,5 @@
 /*
- * Tally design tokens (Tailwind CSS v4 + shadcn/ui).
+ * Spendly design tokens (Tailwind CSS v4 + shadcn/ui).
  *
  * Wire-up in app/globals.css, in this order:
  *   @import "tailwindcss";
@@ -205,7 +205,7 @@
 
 /* ------------------------------------------------- Tailwind theme (static) */
 @theme {
-  /* drop Tailwind's default palette so only Tally colors exist */
+  /* drop Tailwind's default palette so only Spendly colors exist */
   --color-*: initial;
   --color-white: #ffffff;
   --color-black: #000000;
