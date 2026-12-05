@@ -155,8 +155,9 @@ slice and design system exist.
 
 ## Deviations
 
-- The frontend auth UI and Playwright e2e were deferred (no design system yet),
-  as decided before execution.
+- Auth UI was initially deferred; it landed after the design system: login,
+  register and the app shell earlier, then settings/security and admin user
+  management in Wave 1 (2026-12-04). Playwright e2e remains deferred to Wave 4.
 - Rate limiting shipped as `shared/rate_limit.rs` middleware applied to
   `/api/v1/auth/*`, with a fixed-window per-IP limiter (20/min).
 - Integration tests live under `apps/backend/tests/features/auth/integration/`,

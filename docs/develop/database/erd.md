@@ -12,6 +12,10 @@ Conventions (locked in `docs/development-standard.md`):
 - Money/quantities are `DECIMAL(24, 8)` — never floats.
 - Timestamps are `TIMESTAMP` in UTC; `DATE` columns are the user's local calendar date.
 - Enums are `VARCHAR` + `CHECK` constraints; the DB is the source of truth.
+- Assets use a **two-level taxonomy (locked):** `class ∈ {fiat, crypto,
+  commodity, security}` and nullable `kind` constrained per class — `coin |
+  stablecoin` (crypto), `metal` (commodity), `stock | etf | bond` (security);
+  `NULL` for fiat. `class` drives valuation/liquidity/pricing; `kind` refines it.
 - Every user-owned row carries `owner_id NOT NULL` (multi-user from day one).
 
 ---
@@ -60,8 +64,9 @@ erDiagram
     ASSETS {
         uuid id PK
         varchar symbol UK "MXN, USD, BTC, ETH, USDC, ..."
-        varchar type "fiat | stablecoin | crypto | gold"
-        int decimals "2 for fiat, 8 for crypto"
+        varchar class "fiat | crypto | commodity | security"
+        varchar kind "nullable: coin | stablecoin | metal | stock | etf | bond"
+        int decimals "2 for fiat, 8 for everything else"
         timestamp created_at
     }
     CATEGORIES {

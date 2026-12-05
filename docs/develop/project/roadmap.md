@@ -48,7 +48,7 @@ Goal: everything needed to stop using the Google Sheets workbook.
 | Module | What | UCs | Depends on | Plan | Status |
 | --- | --- | --- | --- | --- | --- |
 | m1.1 | **Auth & identity**: register/login/refresh/logout/me/change-password, `user` + `super_admin` roles, JWT access + rotating refresh, admin user management, bootstrap super_admin | UC-40, UC-46 | m0.4, m0.5 | `01-auth.md` | done |
-| m1.2 | **Catalogs**: global `assets`, `categories`, `custodians`; `super_admin` CRUD, users read | UC-45 (+UC-02 read) | m1.1 | `02-catalogs.md` | planned |
+| m1.2 | **Catalogs**: global `assets`, `categories`, `custodians`; `super_admin` CRUD, users read | UC-45 (+UC-02 read) | m1.1 | `02-catalogs.md` | done |
 | m1.3 | **Transactions**: entry, edit, delete, search/filter (date, category, text, source); transfers rule | UC-01, UC-02, UC-03 | m1.2 | `03-transactions.md` | planned |
 | m1.4 | **Investments**: record buy/sell/transfer ops; portfolio by asset/custodian; PNL & return; liquidity ratio | UC-20, UC-21, UC-22, UC-24 | m1.2 | `04-investments.md` | planned |
 | m1.5 | **Prices & FX (manual MVP)**: price snapshots table + manual entry, USD/MXN rate input | UC-44 | m1.2 | `05-prices.md` | planned |
