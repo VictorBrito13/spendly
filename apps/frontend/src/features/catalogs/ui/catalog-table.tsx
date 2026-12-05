@@ -43,15 +43,22 @@ type CatalogTableProps = {
   entries: CatalogRecord[]
   onEdit: (entry: CatalogRecord) => void
   onDelete: (entry: CatalogRecord) => void
+  onManualPrice?: (entry: CatalogRecord) => void
 }
 
 type RowActionsProps = {
   entry: CatalogRecord
   onEdit: (entry: CatalogRecord) => void
   onDelete: (entry: CatalogRecord) => void
+  onManualPrice?: (entry: CatalogRecord) => void
 }
 
-function RowActions({ entry, onEdit, onDelete }: RowActionsProps) {
+function RowActions({
+  entry,
+  onEdit,
+  onDelete,
+  onManualPrice,
+}: RowActionsProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -65,6 +72,11 @@ function RowActions({ entry, onEdit, onDelete }: RowActionsProps) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        {onManualPrice ? (
+          <DropdownMenuItem onSelect={() => onManualPrice(entry)}>
+            Precio manual
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem onSelect={() => onEdit(entry)}>
           Editar
         </DropdownMenuItem>
@@ -223,6 +235,7 @@ function CatalogTable({
   entries,
   onEdit,
   onDelete,
+  onManualPrice,
 }: CatalogTableProps) {
   const isMobile = useIsMobile()
 
@@ -245,6 +258,7 @@ function CatalogTable({
                 entry={entry}
                 onEdit={onEdit}
                 onDelete={onDelete}
+                onManualPrice={onManualPrice}
               />
             </div>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
@@ -276,6 +290,7 @@ function CatalogTable({
                   entry={entry}
                   onEdit={onEdit}
                   onDelete={onDelete}
+                  onManualPrice={onManualPrice}
                 />
               </TableCell>
             </TableRow>

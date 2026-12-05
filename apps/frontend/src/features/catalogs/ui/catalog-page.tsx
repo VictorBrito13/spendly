@@ -17,11 +17,14 @@ import {
 } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { ManualPriceDialog } from "@/features/prices/ui/manual-price-dialog"
+import { RefreshPricesButton } from "@/features/prices/ui/refresh-prices-button"
 import { ApiError } from "@/lib/api-client"
 
 import { create, remove, update } from "../api/client"
 import { describeCatalogError } from "../api/errors"
 import type {
+  AssetRecord,
   CatalogCreateInput,
   CatalogRecord,
   CatalogUpdateInput,
@@ -80,12 +83,22 @@ function CatalogPage({
   const [formState, setFormState] = React.useState<FormState | null>(null)
   const [deleteTarget, setDeleteTarget] =
     React.useState<CatalogRecord | null>(null)
+  const [manualPriceTarget, setManualPriceTarget] =
+    React.useState<AssetRecord | null>(null)
 
   const { status, entries, total, error, reload } = useCatalogs(kind, {
     q: query,
     offset,
   })
   const forbidden = error instanceof ApiError && error.status === 403
+  const canManagePrices = kind === "assets" && !forbidden
+  const manualPriceAssets = React.useMemo(
+    () =>
+      kind === "assets"
+        ? (entries as AssetRecord[]).map(({ id, symbol }) => ({ id, symbol }))
+        : [],
+    [entries, kind]
+  )
 
   const openCreate = () => {
     setFormState({ mode: "create", entry: null })
@@ -93,6 +106,10 @@ function CatalogPage({
 
   const openEdit = (entry: CatalogRecord) => {
     setFormState({ mode: "edit", entry })
+  }
+
+  const openManualPrice = (entry: CatalogRecord) => {
+    setManualPriceTarget(entry as AssetRecord)
   }
 
   const closeForm = () => {
@@ -202,6 +219,7 @@ function CatalogPage({
         entries={entries}
         onEdit={openEdit}
         onDelete={setDeleteTarget}
+        onManualPrice={canManagePrices ? openManualPrice : undefined}
       />
     )
   })()
@@ -211,10 +229,13 @@ function CatalogPage({
       title={title ?? copy.title}
       description={description ?? copy.description}
       actions={
-        <Button type="button" onClick={openCreate} disabled={forbidden}>
-          <Plus aria-hidden="true" />
-          Agregar
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {canManagePrices ? <RefreshPricesButton /> : null}
+          <Button type="button" onClick={openCreate} disabled={forbidden}>
+            <Plus aria-hidden="true" />
+            Agregar
+          </Button>
+        </div>
       }
     >
       {showBreadcrumb ? <CatalogBreadcrumb kind={kind} /> : null}
@@ -303,6 +324,17 @@ function CatalogPage({
             if (!open) setDeleteTarget(null)
           }}
           onDelete={handleDelete}
+        />
+      ) : null}
+
+      {canManagePrices ? (
+        <ManualPriceDialog
+          open={manualPriceTarget !== null}
+          onOpenChange={(open) => {
+            if (!open) setManualPriceTarget(null)
+          }}
+          assets={manualPriceAssets}
+          initialAssetId={manualPriceTarget?.id}
         />
       ) : null}
     </AdminTemplate>
