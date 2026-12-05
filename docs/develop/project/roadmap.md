@@ -1,6 +1,6 @@
 # Spendly — Development Roadmap
 
-Status: **proposed v1** (2026-12-02)
+Status: **v1 implemented — Phase 1 complete** (2026-12-05)
 This is the source of truth for **what we build and in which order**. Each module
 gets one plan under `docs/develop/project/plans/` before any code is written.
 
@@ -57,6 +57,12 @@ Goal: everything needed to stop using the Google Sheets workbook.
 
 Frontend slices inside Phase 1 plans: auth UI, admin catalog UI, transactions UI,
 investments UI, dashboard UI, import UI.
+
+**Phase 1 complete (2026-12-05):** all m1.x modules are `done`, including the
+frontend slices. Wave 4 added Playwright E2E, per-app Dockerfiles, the Compose
+stack (`backend_net`/`frontend_net`), `cargo deny` green, and the release README.
+Remaining for deployment is the edge nginx stack (`docs/provision.md`) and the
+Jenkins deploy jobs.
 
 Every business formula in m1.4/m1.6 must have a numeric test traced back to the
 workbook (`docs/examples/Gastos.xlsx`, research Topic 9).
