@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { connection } from "next/server"
 
 import { lastCompleteMonth } from "@/features/dashboards/domain/month"
 import {
@@ -33,6 +34,7 @@ function parseRange(value: string | undefined): InsightsRange {
 export default async function InsightsRoutePage({
   searchParams,
 }: InsightsRoutePageProps) {
+  await connection()
   const params = await searchParams
 
   return (
