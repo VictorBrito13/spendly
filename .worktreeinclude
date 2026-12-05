@@ -1,0 +1,4 @@
+# Gitignored files copied privately into each new local worktree
+# (one literal path per line; globs and negation are not supported).
+.env
+apps/frontend/.env

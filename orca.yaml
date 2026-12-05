@@ -1,0 +1,7 @@
+# Orca worktree defaults. Read from the primary checkout.
+# Shared paths must already exist and be gitignored in the primary checkout;
+# they are linked (not copied) into each new worktree.
+worktree:
+  sharedDirectories:
+    - target
+    - apps/frontend/node_modules
