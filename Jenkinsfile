@@ -35,6 +35,7 @@ pipeline {
                     sh 'pnpm install --frozen-lockfile'
                     sh 'pnpm lint'
                     sh 'pnpm exec tsc --noEmit'
+                    sh 'pnpm test'
                     sh 'pnpm build'
                 }
             }
