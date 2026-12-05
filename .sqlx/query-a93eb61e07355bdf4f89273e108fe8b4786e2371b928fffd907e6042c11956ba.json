@@ -1,0 +1,94 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            select x.id as `id!: Uuid`,\n                   x.`date` as `date!: NaiveDate`,\n                   x.asset_id as `asset_id!: Uuid`,\n                   x.price_usd as `price_usd!: Decimal`,\n                   x.price_mxn as `price_mxn: Decimal`,\n                   x.provider,\n                   x.created_at as `created_at!: DateTime<Utc>`,\n                   a.symbol\n            from (\n                select ps.id,\n                       ps.`date`,\n                       ps.asset_id,\n                       ps.price_usd,\n                       ps.price_mxn,\n                       ps.provider,\n                       ps.created_at,\n                       row_number() over (\n                           partition by ps.asset_id\n                           order by ps.`date` desc, (ps.provider = 'manual') desc, ps.created_at desc\n                       ) as rn\n                from price_snapshots ps\n                where ps.`date` <= ?\n            ) x\n            join assets a on a.id = x.asset_id\n            where x.rn = 1\n            order by a.symbol\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!: Uuid",
+        "type_info": {
+          "type": "String",
+          "flags": "NOT_NULL | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 16
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date!: NaiveDate",
+        "type_info": {
+          "type": "Date",
+          "flags": "NOT_NULL | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 10
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "asset_id!: Uuid",
+        "type_info": {
+          "type": "String",
+          "flags": "NOT_NULL | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 16
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "price_usd!: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 26
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "price_mxn: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "",
+          "max_size": 26
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "provider",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 200
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "created_at!: DateTime<Utc>",
+        "type_info": {
+          "type": "Timestamp",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "symbol",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | UNIQUE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 80
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a93eb61e07355bdf4f89273e108fe8b4786e2371b928fffd907e6042c11956ba"
+}

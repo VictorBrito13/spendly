@@ -1,0 +1,34 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT date, created_at AS `created_at: DateTime<Utc>`\n                   FROM investment_ops\n                   WHERE id = ? AND owner_id = ? AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "date",
+        "type_info": {
+          "type": "Date",
+          "flags": "NOT_NULL | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 10
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "created_at: DateTime<Utc>",
+        "type_info": {
+          "type": "Timestamp",
+          "flags": "NOT_NULL | BINARY | TIMESTAMP",
+          "max_size": 19
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "8ba5ad9c7ea2ffedb086dc65298b2fdd8aa63ec5de7d354b8b1844aa89857a27"
+}

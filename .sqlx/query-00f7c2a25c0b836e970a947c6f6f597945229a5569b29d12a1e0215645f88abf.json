@@ -1,0 +1,34 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            select id as `id!: Uuid`, symbol\n            from assets\n            where (class = 'crypto' and kind in ('coin', 'stablecoin'))\n               or (class = 'commodity' and kind = 'metal')\n               or symbol = 'USD'\n            order by symbol\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!: Uuid",
+        "type_info": {
+          "type": "String",
+          "flags": "NOT_NULL | PRIMARY_KEY | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 16
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "symbol",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | UNIQUE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 80
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "00f7c2a25c0b836e970a947c6f6f597945229a5569b29d12a1e0215645f88abf"
+}

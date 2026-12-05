@@ -1,5 +1,8 @@
+pub mod adapters;
+pub mod application;
 pub mod config;
 pub mod db;
+pub mod domain;
 pub mod error;
 pub mod jobs;
 pub mod rate_limit;

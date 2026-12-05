@@ -16,7 +16,11 @@ use spendly_backend::features::auth::adapters::security::{
     Argon2Hasher, JwtIssuer, Sha256TokenGenerator, SystemClock,
 };
 use spendly_backend::features::auth::application::AuthService;
-use spendly_backend::features::catalogs;
+use spendly_backend::features::prices::adapters::{
+    MySqlPriceRepository, SystemClock as PricesClock,
+};
+use spendly_backend::features::prices::application::PricesService;
+use spendly_backend::features::{catalogs, investments, transactions};
 use spendly_backend::shared::rate_limit::RateLimiter;
 use spendly_backend::shared::router;
 use spendly_backend::shared::state::AppState;
@@ -39,10 +43,22 @@ fn auth_service(pool: &MySqlPool) -> AuthService {
 fn build_app(pool: MySqlPool) -> (Router, AppState) {
     let auth = Arc::new(auth_service(&pool));
     let catalogs = catalogs::build(pool.clone());
+    let transactions = transactions::build(pool.clone());
+    let investments = investments::build(pool.clone());
+    let prices = Arc::new(PricesService::new(
+        Arc::new(MySqlPriceRepository::new(pool.clone())),
+        Vec::new(),
+        Vec::new(),
+        Arc::new(PricesClock),
+        0,
+    ));
     let state = AppState {
         pool,
         auth,
         catalogs,
+        transactions,
+        investments,
+        prices,
         cookie_secure: false,
         rate_limiter: Arc::new(RateLimiter::new(1000, Duration::from_secs(60))),
     };
@@ -496,26 +512,34 @@ async fn given_duplicate_catalog_values_when_creating_or_updating_then_conflict(
 async fn given_catalogs_in_use_when_deleting_then_conflict_and_rows_remain(pool: MySqlPool) {
     let (app, state) = build_app(pool.clone());
     let token = admin_token(&state).await;
+    let owner: Uuid = sqlx::query_scalar("select id from users where email = ?")
+        .bind("admin@example.com")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
     let category = category_id_by_name(&pool, "Necesario").await;
     let custodian = custodian_id_by_name(&pool, "Revolut").await;
     let btc = asset_id_by_symbol(&pool, "BTC").await;
     let eth = asset_id_by_symbol(&pool, "ETH").await;
 
     sqlx::query(
-        "INSERT INTO transactions (id, date, type, amount, category_id) \
-         VALUES (?, CURDATE(), 'expense', 10, ?)",
+        "INSERT INTO transactions (id, owner_id, date, type, amount, category_id) \
+         VALUES (?, ?, CURDATE(), 'expense', 10, ?)",
     )
     .bind(Uuid::new_v4())
+    .bind(owner)
     .bind(category)
     .execute(&pool)
     .await
     .unwrap();
 
     sqlx::query(
-        "INSERT INTO investment_ops (id, date, asset_id, type, quantity, custodian_id) \
-         VALUES (?, CURDATE(), ?, 'buy', 1, ?)",
+        "INSERT INTO investment_ops \
+         (id, owner_id, date, asset_id, type, quantity, custodian_id) \
+         VALUES (?, ?, CURDATE(), ?, 'buy', 1, ?)",
     )
     .bind(Uuid::new_v4())
+    .bind(owner)
     .bind(btc)
     .bind(custodian)
     .execute(&pool)
@@ -524,7 +548,7 @@ async fn given_catalogs_in_use_when_deleting_then_conflict_and_rows_remain(pool:
 
     sqlx::query(
         "INSERT INTO price_snapshots (id, date, asset_id, price_usd, provider) \
-         VALUES (?, CURDATE(), ?, 100, 'test')",
+         VALUES (?, CURDATE(), ?, 100, 'manual')",
     )
     .bind(Uuid::new_v4())
     .bind(eth)

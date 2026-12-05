@@ -8,3 +8,12 @@ mod auth;
 
 #[path = "features/catalogs/mod.rs"]
 mod catalogs;
+
+#[path = "features/transactions/mod.rs"]
+mod transactions;
+
+#[path = "features/investments/mod.rs"]
+mod investments;
+
+#[path = "features/prices/mod.rs"]
+mod prices;

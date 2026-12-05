@@ -9,9 +9,10 @@ use crate::shared::state::AppState;
 
 /// Builds the application router: feature routers + shared layers.
 pub fn build(state: AppState) -> Router {
+    let api = api_v1(&state);
     Router::new()
         .merge(features::health::router())
-        .nest("/api/v1", api_v1())
+        .nest("/api/v1", api)
         .layer(middleware::from_fn_with_state(
             state.clone(),
             rate_limit::middleware,
@@ -21,8 +22,15 @@ pub fn build(state: AppState) -> Router {
         .with_state(state)
 }
 
-fn api_v1() -> Router<AppState> {
+fn api_v1(state: &AppState) -> Router<AppState> {
     Router::new()
         .merge(features::auth::adapters::http::router())
         .merge(features::catalogs::adapters::http::router())
+        .merge(features::transactions::adapters::http::router())
+        .merge(features::investments::adapters::http::router(
+            state.investments.clone(),
+        ))
+        .merge(features::prices::adapters::http::router(
+            state.prices.clone(),
+        ))
 }
