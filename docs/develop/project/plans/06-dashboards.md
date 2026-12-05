@@ -31,8 +31,9 @@ slices. Every indicator is explainable: the UI renders its formula through
     contributed to savings/investment, cumulative savings/net-worth basis.
   - Insights: **every KPI that exists in the workbook sheet is required in MVP**
     (locked), using the formula catalog below with period and lifetime variants,
-    category spending, positive-month counts, best/worst month. Additional
-    exploratory KPIs are optional and may be deferred to m2.9/m3.x.
+    category spending, positive-month counts, best/worst month, **plus
+    `fees_paid`** (F26: fees are excluded from PNL but must be visible).
+    Additional exploratory KPIs are optional and may be deferred to m2.9/m3.x.
   - Forecast: Plan / Histórico / Conservador, 6- and 12-month points and summary,
     using the workbook's simple pro-rated growth formula.
   - Forecast parameters: read/save one row per owner; defaults when absent.
@@ -146,7 +147,7 @@ keeps the unrounded `Decimal`; only the wire/DTO value is rounded.
 | F4 | `non_real_spending(month) = Σ expense.amount WHERE category.counts_as_real_spending = 0` | MXN 2 dp | `Dash-Ahorro!H9:H23`, total `H24` | Represents workbook "Balanceo de cuenta" adjustments (6m/12m fixture `5355.00` / `6970.53`). It is not real spending but reduces cash net savings. |
 | F5 | `net_savings = income − real_spending − non_real_spending` | MXN 2 dp | `Dash-Ahorro!I` accumulation; `Data!L` sum | Through Aug 2026 = `51285.52 − 5355.00 = 45930.52`; through Nov 2026 = `65012.62 − 6970.53 = 58042.09`; workbook `I20 = 45922.52`, `I23 = 58034.09` differ by the `-8` opening balance (`B5`). |
 | F6 | `cumulative_net_worth = opening_balance + Σ net_savings − Σ adjustments` (m1.6: opening 0, adjustments 0) | MXN 2 dp | `Dash-Ahorro!I9:I23`, `B48`; `Insights!A44` | App basis through Nov 2026 = `58042.09` vs workbook `58034.09` (`−8` opening). True basis with `adjustments` waits for m2.6; `net_worth_basis` is exposed. |
-| F7 | `contributed_to_savings(month) = Σ investment_ops.fiat_amount WHERE type = 'buy' − Σ type = 'sell'` (transfers 0) | MXN 2 dp | `Dash-Ahorro!F9:F23`, total `F24` | Aug 2026 `F20 = 20052.12`; 6m `60202.62`; 12m `79848.30`. Savings-only transfers ("Ahorro*") need a semantic in Spendly; see Open questions. |
+| F7 | `contributed_to_savings(month) = Σ investment_ops.fiat_amount WHERE type = 'buy' − Σ type = 'sell'` (transfers, bonus, yield, adjustment, conversion_in/out = 0) | MXN 2 dp | `Dash-Ahorro!F9:F23`, total `F24` | Aug 2026 `F20 = 20052.12`; 6m `60202.62`; 12m `79848.30`. Savings-only transfers ("Ahorro*") need a semantic in Spendly; see Open questions. |
 | F8 | `window_avg_surplus(n) = (Σ income over last n complete months − Σ real_spending over same window) / n` | Full precision internally; MXN 2 dp for display | `Dash-Ahorro!B34` (6m), `B31:B32`/12 (12m) | 6m `6542.776667 → 6542.78`; 12m `(154705 − 92954.12)/12 = 5145.906667`. Use full precision in forecasts, not the rounded display value. |
 | F9 | `window_avg_spending(n) = Σ real_spending / n`; `window_avg_income(n) = Σ income / n` | Full precision; MXN 2 dp display | `Dash-Ahorro!B35`, `B36` | 6m: `8180.056667 → 8180.06`, `14722.83333 → 14722.83`. |
 | F10 | `window_savings_rate = income = 0 ? 0 : (income − real_spending) / income × 100` | percent 2 dp | `Dash-Ahorro!B37`, `B38` | 6m `44.44%`; 12m `39.92%`. |
@@ -165,6 +166,7 @@ keeps the unrounded `Decimal`; only the wire/DTO value is rounded.
 | F23 | Conservador monthly savings = 12m average surplus × `(1 − params.conservative_haircut)` | Full precision; MXN 2 dp display | `Dash-Forecast!B13`; `Dash-Ahorro!B31/B32` | `(154705 − 92954.12)/12 × 0.9 = 4631.316 → 4631.32`. |
 | F24 | `scenario_savings(n) = monthly_savings × n` | Full precision; MXN 2 dp output | `Dash-Forecast!C21:E33` | At n=6: Plan `45000.00`, Hist `39256.66`, Cons `27787.896 → 27787.90`. At n=12: `90000.00`, `78513.32`, `55575.792 → 55575.79`. |
 | F25 | `projected_net_worth(n) = base + scenario_savings(n) + (volatile_value × annual_change_volatiles + stable_value × annual_yield_stables) × n / 12`, where `stable_value = base − volatile_value` | Full precision; MXN 2 dp output | `Dash-Forecast!F21:H33`; base `B15`, volatile `B16`, rest `B17` | Zero-rate fixtures: base `58034.09`, volatile `24556.27307`, rest `33477.81693`. n=6 Plan `103034.09`, Hist `97290.75`, Cons `85821.986 → 85821.99`; n=12 `148034.09`, `136547.41`, `113609.882 → 113609.88`. |
+| F26 | `fees_paid(period) = Σ investment_op.fee_usd × op_date FX`; lifetime = `PortfolioReader.snapshot().fees_mxn_total` | MXN 2 dp (USD secondary) | not in workbook — new indicator | Fees are **not** part of PNL/WAC (m1.4); shown as a separate KPI so cost drag is visible. Period + lifetime variants; MXN primary, USD secondary. |
 
 The forecast formula is intentionally simple/pro-rated (no monthly compounding),
 matching the workbook exactly. `base` is the cumulative net savings/net-worth base;
@@ -230,14 +232,18 @@ Outbound ports (`ports.rs`):
 - `PortfolioReader` (**shared port addition**, see Merge-agent additions):
   - `snapshot(owner_id, as_of) -> PortfolioSnapshot` with
     `{ total_value_mxn, liquid_value_mxn, volatile_value_mxn,
-    net_invested_mxn, realized_pnl_usd, unrealized_pnl_usd, return_pct,
-    priced_at, stale_prices, unpriced_assets }`.
+    net_invested_mxn, realized_pnl_mxn, unrealized_pnl_mxn, return_pct,
+    fees_usd_total, fees_mxn_total, priced_at, stale_prices, unpriced_assets }`
+    (both PNL figures are MXN per m1.4).
   - `net_invested_by_month(owner_id, from, to) -> Vec<MonthInvestment>` where
-    `MonthInvestment { month, contributed: Money }` (buys +, sells −, transfers 0).
-    This feeds the "contributed to savings" column without duplicating m1.4's
-    valuation logic.
-  - `net_invested_by_class(owner_id, from, to, class) -> Money` only if the
-    "money into crypto" KPI is accepted (open question).
+    `MonthInvestment { month, contributed: Money }` — **buy +, sell − only**;
+    transfers, bonus, yield, adjustments and conversions are 0. This feeds the
+    "contributed to savings" column without duplicating m1.4's valuation logic.
+  - `fees_paid(owner_id, from, to) -> Money` (MXN) — sum of op fees in the
+    period, converted at each op-date FX; feeds the `fees_paid` KPI. Lifetime
+    fees come from `snapshot().fees_mxn_total`.
+  - `net_invested_by_class(owner_id, from, to, class) -> Money` — feeds the
+    `money_into_crypto` KPI (accepted; net invested over the selected period).
 - `ForecastParamsRepository`:
   - `find_by_owner(owner_id) -> Option<ForecastParams>`
   - `upsert(owner_id, &ForecastParams) -> ForecastParams`
@@ -722,9 +728,9 @@ Implementation notes:
 7. **Liquid balance.** The workbook's "Dinero líquido" is cash (`Data!N`); m1.4
    exposes liquid portfolio value (`class = fiat` + `kind = stablecoin`), not cash. Use the portfolio
    proxy, return `null` until m2.6, or add a cash balance source?
-8. **Money into crypto.** `Insights!A23` is a hard-coded `1090.65 + 3000 =
-   4090.65`. Confirm whether the KPI is gross buys, net invested (buys − sells),
-   or fiat deposited into volatile assets, and over what period.
+8. ~~Money into crypto~~ **Resolved (locked):** `money_into_crypto` = **net
+   invested** (buys − sells) in volatile assets (`crypto/coin` +
+   `commodity/metal`) over the selected period (F18); gross buys are not shown.
 9. **Pending transactions.** Should dashboards include `status = 'pending'` rows
    or only `confirmed`? Proposed: confirmed only; pending imports do not affect
    figures until approved.
@@ -746,6 +752,5 @@ Implementation notes:
 14. **No-data policy.** Confirmed in this plan as `200` empty (not 404). Confirm
     this matches the frontend's empty-state expectations for Panel and each
     Análisis tab.
-15. **Audit persistence.** Phase 1 emits structured `tracing` events for param
-    changes. Is structured logging sufficient, or should a shared `audit_log`
-    migration land before dashboards ship?
+15. ~~Audit persistence~~ **Resolved (locked, consistent with m1.2):** Phase 1
+    emits structured `tracing` audit events; no `audit_log` table.

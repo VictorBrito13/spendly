@@ -103,13 +103,16 @@ erDiagram
         uuid owner_id FK
         date date
         uuid asset_id FK
-        varchar type "buy | sell | transfer"
-        decimal quantity "DECIMAL(24,8)"
+        varchar type "buy | sell | transfer | bonus | yield | adjustment | conversion_in | conversion_out"
+        decimal quantity "DECIMAL(24,8); signed only for adjustment"
         decimal fiat_amount "nullable"
+        varchar fiat_currency "default MXN; MVP accepts MXN only"
         decimal price_usd "nullable"
-        decimal fee_usd "default 0"
+        decimal fee_usd "default 0; excluded from PNL, reported separately"
         uuid custodian_id FK "nullable"
-        text note "nullable"
+        uuid custodian_to_id FK "nullable; transfers only"
+        uuid conversion_id "nullable; links conversion_out/in"
+        text note "nullable; required reason for adjustment"
         varchar source "manual | mercadopago | bitso | onchain | import"
         varchar external_id "nullable"
         timestamp created_at
@@ -175,14 +178,21 @@ erDiagram
 | users → refresh_tokens | 1 : 0..N | required | one row per issued token |
 | refresh_tokens → refresh_tokens | 0..1 : 0..1 | nullable, self | rotation chain; reuse revokes the family |
 | users → transactions / investment_ops / balance_snapshots / adjustments / sync_sources / forecast_params | 1 : 0..N | required | every query is owner-scoped |
-| categories → transactions | 0..1 : 0..N | nullable | `ON DELETE SET NULL` |
-| custodians → transactions | 0..1 : 0..N | nullable | `ON DELETE SET NULL` |
-| custodians → investment_ops | 0..1 : 0..N | nullable | `ON DELETE SET NULL` |
+| categories → transactions | 0..1 : 0..N | nullable | `ON DELETE RESTRICT` (see note) |
+| custodians → transactions | 0..1 : 0..N | nullable | `ON DELETE RESTRICT` (see note) |
+| custodians → investment_ops | 0..1 : 0..N | nullable | `ON DELETE RESTRICT` (see note) |
 | custodians → balance_snapshots | 1 : 0..N | required | balance per custodian |
 | assets → investment_ops | 1 : 0..N | required | `ON DELETE RESTRICT` |
 | assets → price_snapshots | 1 : 0..N | required | price history per asset/day |
 | assets → balance_snapshots | 1 : 0..N | required | balance per asset |
 | sync_sources → sync_runs | 1 : 0..N | required | run log per source |
+
+**FK note (MySQL 8.4):** a `CHECK` constraint may not reference a column whose FK
+uses `ON DELETE SET NULL`/`CASCADE`. Because the transfer/amount `CHECK`s cover
+`category_id`/`custodian_id`/`custodian_to_id`, those FKs use `ON DELETE RESTRICT`
+in `0004`/`0005`. Catalog deletion is already blocked when in use (409), so the
+API behaviour is unchanged; `0001`'s `SET NULL` actions are superseded for these
+columns.
 
 ---
 

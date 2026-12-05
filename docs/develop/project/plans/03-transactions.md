@@ -1,6 +1,6 @@
 # 03. Transactions — Plan
 
-Status: **proposed** (2026-12-04)
+Status: **done** (2026-12-04)
 Roadmap ref: `m1.3` — `docs/develop/project/roadmap.md`
 Sources of truth: `docs/use-cases-and-research.md` (UC-01/02/03, §1 sheet
 semantics, Topic 9 formulas), `docs/develop/database/erd.md` (transactions
@@ -233,8 +233,11 @@ prefers, split as (a) identity + unique + indexes and (b) transfer columns +
 1. `ADD COLUMN owner_id BINARY(16) NOT NULL AFTER id` +
    `FK owner_id → users(id) ON DELETE CASCADE`.
 2. `ADD COLUMN custodian_to_id BINARY(16) NULL AFTER custodian_id` +
-   `FK custodian_to_id → custodians(id) ON DELETE SET NULL`
-   (locked transfer model).
+   `FK custodian_to_id → custodians(id) ON DELETE RESTRICT` (locked transfer
+   model). The existing `category_id`/`custodian_id` FKs are re-created as
+   `RESTRICT` too: MySQL 8.4 forbids a `CHECK` on a column whose FK uses
+   `SET NULL`. Catalog deletion is already blocked when in use, so this is
+   behaviourally equivalent.
 3. Drop `transactions_source_external_uq`; add
    `UNIQUE (owner_id, source, external_id)` (`transactions_owner_source_external_uq`).
    MySQL allows multiple rows with the same `(owner_id, source, NULL)`, so manual
@@ -497,6 +500,21 @@ existing atoms/molecules to reuse: `MoneyText`, `CategoryBadge`, `SourceBadge`,
   so no nav change is expected.
 - `apps/frontend/src/app/(app)/transactions/**` is feature-owned; the merge agent
   only resolves conflicts in shared files above.
+
+## Deviations
+
+- **FK actions:** `0004` re-creates `category_id`/`custodian_id` and adds
+  `custodian_to_id` as `ON DELETE RESTRICT` instead of `SET NULL` because MySQL
+  8.4 forbids `CHECK` constraints on columns with `SET NULL`. Catalog deletion is
+  already blocked when in use, so behaviour is unchanged.
+- **Pagination** is page-based (`page`/`limit`/`total`, default 50/max 100), as
+  reflected in the API table; the earlier cursor idea was dropped.
+- The HTTP layer resolves `Arc<TransactionService>` from `AppState.transactions`
+  (wired at merge); no per-request service construction.
+- Frontend: the detail 404 is rendered in-page (access token is memory-only, so
+  fetching is client-side); mobile filters are inline instead of a Sheet; missing
+  shared templates/dialog compositions live in `features/transactions/ui`.
+- Playwright e2e remains deferred to Wave 4.
 
 ## Open questions
 

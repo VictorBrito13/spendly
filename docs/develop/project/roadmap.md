@@ -49,9 +49,9 @@ Goal: everything needed to stop using the Google Sheets workbook.
 | --- | --- | --- | --- | --- | --- |
 | m1.1 | **Auth & identity**: register/login/refresh/logout/me/change-password, `user` + `super_admin` roles, JWT access + rotating refresh, admin user management, bootstrap super_admin | UC-40, UC-46 | m0.4, m0.5 | `01-auth.md` | done |
 | m1.2 | **Catalogs**: global `assets`, `categories`, `custodians`; `super_admin` CRUD, users read | UC-45 (+UC-02 read) | m1.1 | `02-catalogs.md` | done |
-| m1.3 | **Transactions**: entry, edit, delete, search/filter (date, category, text, source); transfers rule | UC-01, UC-02, UC-03 | m1.2 | `03-transactions.md` | planned |
-| m1.4 | **Investments**: record buy/sell/transfer ops; portfolio by asset/custodian; PNL & return; liquidity ratio | UC-20, UC-21, UC-22, UC-24 | m1.2 | `04-investments.md` | planned |
-| m1.5 | **Prices & FX (manual MVP)**: price snapshots table + manual entry, USD/MXN rate input | UC-44 | m1.2 | `05-prices.md` | planned |
+| m1.3 | **Transactions**: entry, edit, soft delete, search/filter (date, category, text, source); transfers rule | UC-01, UC-02, UC-03 | m1.2 | `03-transactions.md` | done |
+| m1.4 | **Investments**: buy/sell/transfer/bonus/yield/adjustment/conversion ops; portfolio by asset/custodian; PNL & return; liquidity ratio; fees | UC-20, UC-21, UC-22, UC-24 | m1.2 | `04-investments.md` | done |
+| m1.5 | **Prices & FX (automated)**: CMC primary + CoinGecko fallback, scheduled refresh + manual trigger/override | UC-44 | m1.2 | `05-prices.md` | done |
 | m1.6 | **Dashboards**: monthly savings summary, insights KPIs, 3-scenario forecast with editable parameters | UC-30, UC-31, UC-32 | m1.3, m1.4, m1.5 | `06-dashboards.md` | planned |
 | m1.7 | **Imports**: Google Sheets/CSV history import with preview + duplicate detection; source CSV upload | UC-04, UC-05 | m1.3, m1.4 | `07-imports.md` | planned |
 
@@ -75,7 +75,7 @@ Goal: stop typing what can be read; keep the sheet-like reconciliation.
 | m2.4 | **Sync engine**: manual + scheduled jobs, run logs, pending-category approval | UC-13, UC-14 | m2.1–m2.3 | `11-sync-engine.md` | planned |
 | m2.5 | **Duplicates & internal transfers** detection | UC-15 | m2.4 | `11-sync-engine.md` (same plan) | planned |
 | m2.6 | **Reconciliation flow**: calculated vs real balances, explicit adjustments | UC-25 | m2.4 | `12-reconciliation.md` | planned |
-| m2.7 | **Price providers automation** (CoinGecko/Banxico, caching, refresh job) | UC-44 | m1.5 | `13-prices-automation.md` | planned |
+| m2.7 | **Price history backfill** (paid tier) + provider hardening | UC-44 | m1.5 | `13-prices-automation.md` | planned |
 | m2.8 | **Recurring expenses & subscriptions** | UC-07 | m1.3 | `14-recurring.md` | planned |
 | m2.9 | **Net-worth projection + emergency fund** | UC-33, UC-34 | m1.6 | `15-forecast-advanced.md` | planned |
 | m2.10 | **Exports & encrypted backup** | UC-42 | m1.3 | `16-exports.md` | planned |

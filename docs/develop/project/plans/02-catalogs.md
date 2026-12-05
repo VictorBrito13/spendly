@@ -110,9 +110,9 @@ Outbound ports in `ports.rs` (async traits, `Arc<dyn …>` injected like auth):
 - **Delete-in-use rule (decided: block).** Before deleting, the service asks the
   repository for `usage_count`. If `> 0`, return `CatalogError::InUse { count }`
   and do not delete. Rationale:
-  - `transactions.category_id` and `transactions.custodian_id`,
-    `investment_ops.custodian_id` are `ON DELETE SET NULL`; a raw delete would
-    silently erase categorization/holder attribution from historical rows.
+  - category/custodian references would otherwise erase or break historical
+    attribution; `0004`/`0005` make these FKs `RESTRICT` (MySQL CHECK limitation),
+    so the API-level block is mirrored by the database.
   - `investment_ops.asset_id` / `price_snapshots.asset_id` are effectively
     `RESTRICT`, so assets would fail anyway; `balance_snapshots` (m1.4) also
     references assets and custodians and is included in `usage_count` from then on.
@@ -209,8 +209,10 @@ Notes:
 
 - **No `owner_id` is added** to any catalog (global by design/ERD).
 - No change to `transactions` or `investment_ops`; the m1.3 transfer model is out
-  of scope. FK behavior stays as in `0001_init`: `SET NULL` for
-  category/custodian transaction references, `RESTRICT` for asset references.
+  of scope. Asset references stay `RESTRICT`; category/custodian references are
+  later changed to `RESTRICT` by `0004`/`0005` (MySQL 8.4 forbids CHECK
+  constraints on columns with `SET NULL` actions). Delete-in-use is blocked by the
+  API either way.
 - Seeds mean `#[sqlx::test]` databases already contain the defaults; tests use
   distinct names/symbols (e.g. `Test Category`, `TST`) rather than deleting seeds.
 
@@ -492,8 +494,8 @@ apps/frontend/src/features/catalogs/
 ## Decisions (resolved before execution)
 
 1. **Delete-in-use = block (409)**, not force-delete. Preserves historical
-   category/custodian attribution that `ON DELETE SET NULL` would erase; assets
-   are already `RESTRICT`.
+   category/custodian attribution; assets are `RESTRICT`, and m1.3/m1.4 make the
+   category/custodian FKs `RESTRICT` too for the CHECK constraint to exist.
 2. **Reads at `/api/v1/{kind}`; admin CRUD at `/api/v1/admin/catalogs/{kind}`.**
    Keeps user-facing forms on a simple read contract and keeps aggregate
    `usage_count` behind `super_admin`.

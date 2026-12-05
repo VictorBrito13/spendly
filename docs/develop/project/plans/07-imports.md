@@ -243,7 +243,8 @@ then normalised into rows.
     `ambiguous_number`;
   - reject > 2 dp for MXN transaction amounts (`amount_scale`); quantities/prices
     are kept exactly up to 8 dp. Negative Data amounts are invalid; investment
-    `Venta` quantity signs are normalised (see mapping).
+    `Venta` quantity signs are normalised, except `adjustment` which keeps its
+    sign (see mapping).
 - **Text:** trim notes; empty → `None`; note > 1000 chars → `invalid` (matches
   m1.3). Category and custodian names are trimmed and resolved case-insensitively
   against the global catalogs.
@@ -254,8 +255,9 @@ then normalised into rows.
 - **Error codes (row-level):** `invalid_date`, `ambiguous_date` (warning),
   `ambiguous_number`, `invalid_number`, `amount_scale`, `negative_amount`,
   `ambiguous_amount`, `unknown_category`, `unknown_custodian`, `unknown_asset`,
-  `invalid_transfer`, `missing_transfer_origin`, `unsupported_type`,
-  `row_too_long`, `invalid_row`.
+  `invalid_transfer`, `missing_transfer_origin`, `missing_adjustment_reason`,
+  `unsupported_type`, `unpaired_conversion` (warning), `row_too_long`,
+  `invalid_row`.
 
 ### Stable `external_id` and duplicate strategy
 
@@ -623,9 +625,9 @@ is allowed (uncategorized). Income rows have no category.
 | --- | --- | --- | --- |
 | `Fecha` | `date`, `fecha` | `date` | serial or date text (same rules) |
 | `Activo` | `asset`, `asset_symbol`, `activo` | `asset_id` | resolve symbol upper-case; unknown → `unknown_asset` (invalid; catalog must contain it) |
-| `Tipo` | `type`, `operation_type`, `tipo` | `op_type` | `Compra`→buy, `Venta`→sell, `Transferencia`→transfer; see special types |
+| `Tipo` | `type`, `operation_type`, `tipo` | `op_type` | `Compra`→buy, `Venta`→sell, `Transferencia`→transfer, `Bonus`→bonus, `Rendimiento`→yield, `Ajuste de cuenta(s)`→adjustment, conversion rows→conversion_in/out; see special types |
 | `Monto Fiat` | `fiat_amount`, `monto_fiat`, `monto fiat` | `fiat_amount` | MXN magnitude; `Venta` may be negative in the sheet → store absolute; buy must be ≥ 0 |
-| `Monto (Cantidad)` | `quantity`, `cantidad`, `monto_cantidad` | `quantity` | absolute value; sign selects sell when positive type is missing; ≤ 8 dp |
+| `Monto (Cantidad)` | `quantity`, `cantidad`, `monto_cantidad` | `quantity` | absolute value for buy/sell/transfer/bonus/yield/conversions; **signed for adjustment**; ≤ 8 dp |
 | `Precio Activo (USD)` | `price_usd`, `precio`, `precio_usd` | `price_usd` | optional; blank → null; used as recorded fact, not market data |
 | `Custodio` | `custodian`, `custodio` | `custodian_id` / `custodian_to_id` | resolve alias; buy/sell unknown → null + warning; transfer destination unknown → invalid |
 | `Comisión (USD)` | `fee_usd`, `comision`, `comisión` | `fee_usd` | blank/`-` → 0; must be ≥ 0 |
@@ -638,12 +640,21 @@ Mapping decisions and special types:
   `fiat_amount`/`price_usd` = null, fee optional, no category. Missing/unparseable
   origin, unknown origin/destination, or origin == destination →
   `missing_transfer_origin` / `invalid_transfer`.
-- **Conversions** appear as two independent rows (e.g. sell USDT / buy ETH). Both
-  are imported as separate ops; automatic pairing/linking is out of scope.
-- **`Bonus`** and **`Rendimiento`** are proposed as `buy` with `source = import`
-  and a warning; **`Ajuste de cuenta` / `Ajuste de cuentas`** are rejected as
-  `unsupported_type` (adjustments belong to m2.6 reconciliation). Confirm in open
-  questions.
+- **Conversions** (e.g. sell USDT / buy ETH) import as two first-class rows:
+  the disposed side is `conversion_out`, the acquired side is `conversion_in`.
+  Both are excluded from contributions/cash flow. If the two rows share the same
+  date and a detectable pairing note, they get a shared `conversion_id`; otherwise
+  the rows are imported with `conversion_id = null` and an `unpaired_conversion`
+  warning (accepted, not invalid). Automatic pairing may be assisted in the
+  preview (open question) but pairing only affects grouping/realized-PNL display.
+- **`Bonus`** and **`Rendimiento`** import as `bonus` / `yield` (zero cash cost,
+  not a contribution; `yield` means reinvested yield). They are **not** rewritten
+  to `buy`. A cash interest payment is a transaction, not an investment op.
+- **`Ajuste de cuenta` / `Ajuste de cuentas`** imports as `adjustment` with a
+  **signed** quantity (the sheet's sign is preserved) and a required reason
+  (`note`, defaulting to the sheet label if empty). Zero quantity is invalid. This
+  is a position correction, not the calculated-vs-real reconciliation flow
+  (m2.6).
 - **MXN** asset rows are imported as investment ops on the `MXN` fiat asset,
   matching the workbook.
 - Price/quantity scale and historical valuation follow the price limitation above.
@@ -723,8 +734,10 @@ use `#[sqlx::test]` against real MySQL. Fixtures live in
   `Origen: Phantom wallet` then one transfer with origin `Phantom` and
   destination `MEXC`; missing origin or same from/to → `missing_transfer_origin`
   / `invalid_transfer`.
-- given `Bonus`/`Rendimiento` then the proposed `buy` mapping (warning); given
-  `Ajuste de cuenta` then `unsupported_type`.
+- given `Bonus`/`Rendimiento` then `bonus`/`yield` (zero cost, not a
+  contribution); given `Ajuste de cuenta` then a signed `adjustment` with a
+  reason; given a conversion pair then `conversion_out`/`conversion_in` with a
+  shared `conversion_id` when detectable, else an `unpaired_conversion` warning.
 - given the same row parsed twice then the same `external_id`; given two
   identical rows then two distinct ids (occurrence suffix); changing the
   preview category does not change the id; reordering identical rows preserves
@@ -976,9 +989,11 @@ Route behavior:
 3. **Category inference:** should unknown category names be rejected (chosen) or
    auto-created? Catalogs are super-admin-managed, so auto-create is not allowed
    today; confirm the UX for fixing many `unknown_category` rows.
-4. **Special investment types:** proposal is `Bonus`/`Rendimiento` → `buy`; 
-   `Ajuste de cuenta`/`Ajuste de cuentas` → rejected until m2.6. Confirm; also
-   confirm whether conversions should remain two independent rows.
+4. ~~Special investment types~~ **Resolved (locked):** `Bonus`/`Rendimiento` →
+   `bonus`/`yield`; `Ajuste de cuenta(s)` → signed `adjustment` with a reason;
+   conversions → `conversion_out`/`conversion_in` rows (shared `conversion_id`
+   when detectable, otherwise an `unpaired_conversion` warning). Reconciliation
+   flow remains m2.6.
 5. **Custodian aliases/missing catalog entries:** `Phantom wallet`/`Phantom`,
    `Bitso (Nvio)`, and `Binance` (not in the m1.2 seed). Confirm alias mapping and
    whether `Binance`/other names must be seeded or added by the super_admin. For
