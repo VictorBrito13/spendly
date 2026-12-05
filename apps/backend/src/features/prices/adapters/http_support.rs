@@ -7,6 +7,10 @@ use serde_json::Value;
 
 use crate::features::prices::application::ProviderError;
 
+/// Sent on every provider request. Some APIs reject keyless/datacenter requests
+/// that arrive without a User-Agent (CoinGecko in particular returns 403).
+pub(crate) const USER_AGENT: &str = concat!("spendly/", env!("CARGO_PKG_VERSION"));
+
 /// Sends a GET and decodes JSON with one bounded, jittered retry on transient
 /// failures (timeouts, connect errors, HTTP 429 and 5xx). Upstream bodies and
 /// URLs are never logged; only the provider name and status are.

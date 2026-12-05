@@ -1,6 +1,6 @@
 use reqwest::Client;
 use serde_json::json;
-use wiremock::matchers::{header, method, path};
+use wiremock::matchers::{header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use super::super::support::dec;
@@ -22,16 +22,29 @@ async fn given_cmc_success_when_fetching_quotes_then_returns_positive_decimals_w
     let server = MockServer::start().await;
     Mock::given(method("GET"))
         .and(path("/cryptocurrency/quotes/latest"))
+        .and(query_param("convert", "USD"))
         .and(header("X-CMC_PRO_API_KEY", "cmc-secret"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
             "data": {
                 "BTC": [{
                     "id": 1,
                     "symbol": "BTC",
-                    "quote": {
-                        "USD": { "price": 60000.5 },
-                        "MXN": { "price": 1050008.75 }
-                    }
+                    "quote": { "USD": { "price": 60000.5 } }
+                }]
+            }
+        })))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/cryptocurrency/quotes/latest"))
+        .and(query_param("convert", "MXN"))
+        .and(header("X-CMC_PRO_API_KEY", "cmc-secret"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "data": {
+                "BTC": [{
+                    "id": 1,
+                    "symbol": "BTC",
+                    "quote": { "MXN": { "price": 1050008.75 } }
                 }]
             }
         })))
@@ -48,16 +61,62 @@ async fn given_cmc_success_when_fetching_quotes_then_returns_positive_decimals_w
     assert_eq!(quotes[0].price_mxn, Some(dec("1050008.75")));
 
     let requests = server.received_requests().await.unwrap();
-    assert_eq!(requests.len(), 1);
-    assert!(
-        !requests[0]
+    // Basic-plan safe: one request per convert currency, never `USD,MXN`.
+    assert_eq!(requests.len(), 2);
+    for request in &requests {
+        assert!(
+            !request
+                .url
+                .query()
+                .unwrap_or_default()
+                .to_ascii_lowercase()
+                .contains("cmc_api_key")
+        );
+        let convert = request
             .url
-            .query()
-            .unwrap_or_default()
-            .to_ascii_lowercase()
-            .contains("cmc_api_key")
-    );
+            .query_pairs()
+            .find(|(key, _)| key == "convert")
+            .map(|(_, value)| value.to_string());
+        assert!(
+            convert.as_deref().is_some_and(|value| !value.contains(',')),
+            "single convert expected, got {convert:?}"
+        );
+    }
     assert!(!format!("{provider:?}").contains("cmc-secret"));
+}
+
+#[tokio::test]
+async fn given_cmc_mxn_convert_rejected_when_fetching_quotes_then_keeps_usd_quote() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/cryptocurrency/quotes/latest"))
+        .and(query_param("convert", "USD"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "data": {
+                "BTC": [{
+                    "id": 1,
+                    "symbol": "BTC",
+                    "quote": { "USD": { "price": 60000.5 } }
+                }]
+            }
+        })))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/cryptocurrency/quotes/latest"))
+        .and(query_param("convert", "MXN"))
+        .respond_with(ResponseTemplate::new(400).set_body_json(json!({
+            "status": { "error_code": 400, "error_message": "plan limit" }
+        })))
+        .mount(&server)
+        .await;
+
+    let provider = CmcProvider::new(client(), "secret", server.uri());
+    let quotes = provider.latest_quotes(&["BTC".to_string()]).await.unwrap();
+
+    assert_eq!(quotes.len(), 1);
+    assert_eq!(quotes[0].price_usd, dec("60000.5"));
+    assert_eq!(quotes[0].price_mxn, None);
 }
 
 #[tokio::test]

@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use reqwest::Client;
 use rust_decimal::Decimal;
 
-use super::http_support::{decimal_from_json, send_json};
+use super::http_support::{USER_AGENT, decimal_from_json, send_json};
 use crate::features::prices::application::{PriceProvider, ProviderError, ProviderQuote};
 use crate::features::prices::domain::ProviderId;
 
@@ -88,6 +88,7 @@ impl PriceProvider for CoinGeckoProvider {
             let mut request = self
                 .client
                 .get(&url)
+                .header(reqwest::header::USER_AGENT, USER_AGENT)
                 .query(&[("ids", ids.as_str()), ("vs_currencies", "usd,mxn")]);
             if let Some(key) = &self.api_key {
                 request = request.header("x-cg-demo-api-key", key);
@@ -126,6 +127,7 @@ impl PriceProvider for CoinGeckoProvider {
             let mut request = self
                 .client
                 .get(&url)
+                .header(reqwest::header::USER_AGENT, USER_AGENT)
                 .query(&[("ids", "usd-coin"), ("vs_currencies", "mxn")]);
             if let Some(key) = &self.api_key {
                 request = request.header("x-cg-demo-api-key", key);
