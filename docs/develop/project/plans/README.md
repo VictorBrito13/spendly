@@ -65,3 +65,20 @@ AuthZ rules, ownership scoping, secrets, validation.
   the module ships.
 - Keep plans honest: mark deviations as "Deviation" sections instead of silently
   editing scope after execution started.
+
+## V2 automation plan set (2026-12-05)
+
+Phase 2 is planned as five wave-ordered plans (contracts are frozen by 08):
+
+| Plan | Module | Wave |
+| --- | --- | --- |
+| `08-sync-foundation.md` | m2.11 + m2.4 core: sync schema, `SyncSource` contracts, secrets, orchestrator, connect/status API | A |
+| `09-integration-mercadopago.md` | m2.1 OAuth + report adapter (parallel) | B |
+| `10-integration-bitso.md` | m2.2 HMAC ledger adapter (parallel) | B |
+| `11-integration-onchain.md` | m2.3 EVM + BTC + Tron adapters (parallel) | B |
+| `12-sync-completion.md` | m2.4 finish + m2.5 matching + pending inbox + sync dashboard | C |
+
+Note: the roadmap's original file names (`08-integration-mercadopago.md`,
+`09-integration-bitso.md`, `10-integration-wallets.md`, `11-sync-engine.md`,
+`17-secrets.md`) shift to the numbers above; updating `roadmap.md` wording is an
+owner action recorded in 08.

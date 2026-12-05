@@ -342,6 +342,10 @@ with one instance and two databases.
     compose.prod.yml
     .env.test           (0600, not in git)
     .env.prod           (0600, not in git)
+    # Secrets (JWT, DB, SPENDLY_MASTER_KEY) live only in these env files /
+    # Jenkins credentials. KMS/Secrets Manager are NOT used: the AWS Academy
+    # Learner Lab cannot host long-lived keys (LabRole-only IAM, rotating
+    # session credentials, class end date). See 08-sync-foundation.md.
   jenkins/              Dockerfile
   duckdns.env           (0600)
 /var/lib/docker/volumes/jenkins_home
