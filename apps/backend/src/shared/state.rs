@@ -4,6 +4,8 @@ use sqlx::MySqlPool;
 
 use crate::features::auth::application::AuthService;
 use crate::features::catalogs::application::CatalogService;
+use crate::features::dashboards::application::DashboardsService;
+use crate::features::imports::application::ImportService;
 use crate::features::investments::application::InvestmentsService;
 use crate::features::prices::application::PricesService;
 use crate::features::transactions::application::TransactionService;
@@ -17,6 +19,8 @@ pub struct AppState {
     pub transactions: Arc<TransactionService>,
     pub investments: Arc<InvestmentsService>,
     pub prices: Arc<PricesService>,
+    pub dashboards: Arc<DashboardsService>,
+    pub imports: Arc<ImportService>,
     pub cookie_secure: bool,
     pub rate_limiter: Arc<RateLimiter>,
 }

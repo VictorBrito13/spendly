@@ -25,6 +25,14 @@ pub struct Config {
     pub price_provider_order: String,
     /// Comma-separated provider order for USD/MXN (default `cmc,coingecko,frankfurter`).
     pub price_fx_provider_order: String,
+    /// Import header-mapper provider: `deterministic` or `openai_compatible`.
+    /// Defaults to AI-when-key-present as described by the imports plan.
+    pub import_mapper_provider: String,
+    pub import_mapper_base_url: String,
+    /// Env-only secret. Never logged, serialized or returned.
+    pub import_mapper_api_key: Option<String>,
+    pub import_mapper_model: String,
+    pub import_mapper_timeout_secs: u64,
 }
 
 impl fmt::Debug for Config {
@@ -51,6 +59,17 @@ impl fmt::Debug for Config {
             .field("price_refresh_hours", &self.price_refresh_hours)
             .field("price_provider_order", &self.price_provider_order)
             .field("price_fx_provider_order", &self.price_fx_provider_order)
+            .field("import_mapper_provider", &self.import_mapper_provider)
+            .field("import_mapper_base_url", &self.import_mapper_base_url)
+            .field(
+                "import_mapper_api_key",
+                &self.import_mapper_api_key.as_ref().map(|_| "<redacted>"),
+            )
+            .field("import_mapper_model", &self.import_mapper_model)
+            .field(
+                "import_mapper_timeout_secs",
+                &self.import_mapper_timeout_secs,
+            )
             .finish()
     }
 }
@@ -93,6 +112,29 @@ impl Config {
         let price_fx_provider_order =
             provider_order("PRICE_FX_PROVIDER_ORDER", "cmc,coingecko,frankfurter");
 
+        let import_mapper_api_key = optional_secret("IMPORT_MAPPER_API_KEY");
+        let import_mapper_provider = match env::var("IMPORT_MAPPER_PROVIDER")
+            .ok()
+            .map(|value| value.trim().to_ascii_lowercase())
+            .filter(|value| !value.is_empty())
+        {
+            Some(value) if value == "deterministic" || value == "openai_compatible" => value,
+            Some(_) => anyhow::bail!(
+                "IMPORT_MAPPER_PROVIDER must be `deterministic` or `openai_compatible`"
+            ),
+            None if import_mapper_api_key.is_some() => "openai_compatible".to_string(),
+            None => "deterministic".to_string(),
+        };
+        let import_mapper_base_url = env::var("IMPORT_MAPPER_BASE_URL")
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+            .unwrap_or_else(|| "https://api.openai.com/v1".to_string());
+        let import_mapper_model = env::var("IMPORT_MAPPER_MODEL")
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+            .unwrap_or_else(|| "gpt-4o-mini".to_string());
+        let import_mapper_timeout_secs = parse_u64("IMPORT_MAPPER_TIMEOUT_SECS", 15)?;
+
         Ok(Self {
             database_url,
             port,
@@ -109,6 +151,11 @@ impl Config {
             price_refresh_hours,
             price_provider_order,
             price_fx_provider_order,
+            import_mapper_provider,
+            import_mapper_base_url,
+            import_mapper_api_key,
+            import_mapper_model,
+            import_mapper_timeout_secs,
         })
     }
 
@@ -133,6 +180,16 @@ fn parse_hours(name: &str, default: u64) -> Result<u64> {
             .trim()
             .parse::<u64>()
             .with_context(|| format!("{name} must be a non-negative integer number of hours")),
+        Err(_) => Ok(default),
+    }
+}
+
+fn parse_u64(name: &str, default: u64) -> Result<u64> {
+    match env::var(name) {
+        Ok(value) => value
+            .trim()
+            .parse::<u64>()
+            .with_context(|| format!("{name} must be a non-negative integer")),
         Err(_) => Ok(default),
     }
 }

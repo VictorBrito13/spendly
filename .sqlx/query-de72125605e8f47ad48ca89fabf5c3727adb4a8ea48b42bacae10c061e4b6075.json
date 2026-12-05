@@ -1,0 +1,74 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            select cast(year(t.date) as signed) as `year: i64`,\n                   cast(month(t.date) as signed) as `month_number: i64`,\n                   coalesce(sum(case when t.type = 'income' then t.amount else 0 end), 0)\n                       as `income: Decimal`,\n                   coalesce(sum(case\n                       when t.type = 'expense'\n                        and (t.category_id is null or c.counts_as_real_spending = 1)\n                       then t.amount else 0 end), 0) as `real_spending: Decimal`,\n                   coalesce(sum(case\n                       when t.type = 'expense' and c.counts_as_real_spending = 0\n                       then t.amount else 0 end), 0) as `non_real_spending: Decimal`,\n                   count(*) as `row_count: i64`\n            from transactions t\n            left join categories c on c.id = t.category_id\n            where t.owner_id = ?\n              and t.status = 'confirmed'\n              and t.deleted_at is null\n              and t.date >= ?\n              and t.date < ?\n            group by cast(year(t.date) as signed), cast(month(t.date) as signed)\n            order by cast(year(t.date) as signed), cast(month(t.date) as signed)\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "year: i64",
+        "type_info": {
+          "type": "LongLong",
+          "flags": "BINARY",
+          "max_size": 21
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "month_number: i64",
+        "type_info": {
+          "type": "LongLong",
+          "flags": "BINARY",
+          "max_size": 21
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "income: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 48
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "real_spending: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 48
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "non_real_spending: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 48
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "row_count: i64",
+        "type_info": {
+          "type": "LongLong",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 21
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      true,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "de72125605e8f47ad48ca89fabf5c3727adb4a8ea48b42bacae10c061e4b6075"
+}

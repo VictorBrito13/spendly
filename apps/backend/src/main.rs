@@ -2,7 +2,11 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use spendly_backend::features::{auth, catalogs, investments, prices, transactions};
+use spendly_backend::features::investments::adapters::import_writer::InvestmentImportWriter;
+use spendly_backend::features::transactions::adapters::import_writer::TransactionImportWriter;
+use spendly_backend::features::{
+    auth, catalogs, dashboards, imports, investments, prices, transactions,
+};
 use spendly_backend::shared::{
     config::Config, db, jobs, rate_limit::RateLimiter, router, state::AppState,
 };
@@ -23,6 +27,11 @@ async fn main() -> anyhow::Result<()> {
     let transactions = transactions::build(pool.clone());
     let investments = investments::build(pool.clone());
     let prices = prices::build(pool.clone(), &config);
+    let portfolio = investments::build_portfolio_reader(investments.clone(), pool.clone());
+    let dashboards = dashboards::build(pool.clone(), portfolio);
+    let transaction_writer = Arc::new(TransactionImportWriter::new(transactions.clone()));
+    let investment_writer = Arc::new(InvestmentImportWriter::new(investments.clone()));
+    let imports = imports::build(pool.clone(), transaction_writer, investment_writer, &config);
     auth.bootstrap_admin(
         config.bootstrap_admin_email.as_deref(),
         config.bootstrap_admin_password.as_deref(),
@@ -38,6 +47,8 @@ async fn main() -> anyhow::Result<()> {
         transactions,
         investments,
         prices,
+        dashboards,
+        imports,
         cookie_secure: config.cookie_secure(),
         rate_limiter: Arc::new(RateLimiter::new(20, Duration::from_secs(60))),
     };

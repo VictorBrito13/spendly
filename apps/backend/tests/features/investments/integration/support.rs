@@ -17,6 +17,7 @@ use spendly_backend::features::auth::adapters::security::{
 };
 use spendly_backend::features::auth::application::AuthService;
 use spendly_backend::features::catalogs;
+use spendly_backend::features::investments::adapters::import_writer::InvestmentImportWriter;
 use spendly_backend::features::investments::adapters::persistence::{
     MySqlBalanceSnapshotRepository, MySqlInvestmentCatalogReader, MySqlInvestmentOpRepository,
 };
@@ -25,7 +26,8 @@ use spendly_backend::features::prices::adapters::{
     MySqlPriceRepository, SystemClock as PricesClock,
 };
 use spendly_backend::features::prices::application::PricesService;
-use spendly_backend::features::transactions;
+use spendly_backend::features::transactions::adapters::import_writer::TransactionImportWriter;
+use spendly_backend::features::{dashboards, imports, transactions};
 use spendly_backend::shared::rate_limit::RateLimiter;
 use spendly_backend::shared::state::AppState;
 
@@ -64,6 +66,16 @@ pub fn build_app(pool: &MySqlPool, service: Arc<InvestmentsService>) -> (Router,
     let auth = Arc::new(auth_service(pool));
     let catalogs = catalogs::build(pool.clone());
     let transactions = transactions::build(pool.clone());
+    let portfolio = spendly_backend::features::investments::build_portfolio_reader(
+        service.clone(),
+        pool.clone(),
+    );
+    let dashboards = dashboards::build(pool.clone(), portfolio);
+    let imports = imports::build_minimal(
+        pool.clone(),
+        Arc::new(TransactionImportWriter::new(transactions.clone())),
+        Arc::new(InvestmentImportWriter::new(service.clone())),
+    );
     let prices = Arc::new(PricesService::new(
         Arc::new(MySqlPriceRepository::new(pool.clone())),
         Vec::new(),
@@ -78,6 +90,8 @@ pub fn build_app(pool: &MySqlPool, service: Arc<InvestmentsService>) -> (Router,
         transactions,
         investments: service.clone(),
         prices,
+        dashboards,
+        imports,
         cookie_secure: false,
         rate_limiter: Arc::new(RateLimiter::new(1000, Duration::from_secs(60))),
     };

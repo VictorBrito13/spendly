@@ -16,11 +16,13 @@ use spendly_backend::features::auth::adapters::security::{
     Argon2Hasher, JwtIssuer, Sha256TokenGenerator, SystemClock,
 };
 use spendly_backend::features::auth::application::AuthService;
+use spendly_backend::features::investments::adapters::import_writer::InvestmentImportWriter;
 use spendly_backend::features::prices::adapters::{
     MySqlPriceRepository, SystemClock as PricesClock,
 };
 use spendly_backend::features::prices::application::PricesService;
-use spendly_backend::features::{catalogs, investments, transactions};
+use spendly_backend::features::transactions::adapters::import_writer::TransactionImportWriter;
+use spendly_backend::features::{catalogs, dashboards, imports, investments, transactions};
 use spendly_backend::shared::rate_limit::RateLimiter;
 use spendly_backend::shared::router;
 use spendly_backend::shared::state::AppState;
@@ -45,6 +47,13 @@ fn build_app(pool: MySqlPool) -> (Router, AppState) {
     let catalogs = catalogs::build(pool.clone());
     let transactions = transactions::build(pool.clone());
     let investments = investments::build(pool.clone());
+    let portfolio = investments::build_portfolio_reader(investments.clone(), pool.clone());
+    let dashboards = dashboards::build(pool.clone(), portfolio);
+    let imports = imports::build_minimal(
+        pool.clone(),
+        Arc::new(TransactionImportWriter::new(transactions.clone())),
+        Arc::new(InvestmentImportWriter::new(investments.clone())),
+    );
     let prices = Arc::new(PricesService::new(
         Arc::new(MySqlPriceRepository::new(pool.clone())),
         Vec::new(),
@@ -59,6 +68,8 @@ fn build_app(pool: MySqlPool) -> (Router, AppState) {
         transactions,
         investments,
         prices,
+        dashboards,
+        imports,
         cookie_secure: false,
         rate_limiter: Arc::new(RateLimiter::new(1000, Duration::from_secs(60))),
     };

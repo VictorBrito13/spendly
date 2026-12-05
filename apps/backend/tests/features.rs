@@ -17,3 +17,9 @@ mod investments;
 
 #[path = "features/prices/mod.rs"]
 mod prices;
+
+#[path = "features/dashboards/mod.rs"]
+mod dashboards;
+
+#[path = "features/imports/mod.rs"]
+mod imports;

@@ -7,6 +7,7 @@ use std::sync::Arc;
 use sqlx::MySqlPool;
 
 use crate::shared::adapters::prices::SqlPriceReader;
+use crate::shared::application::ports::portfolio_reader::PortfolioReader;
 use adapters::persistence::{
     MySqlBalanceSnapshotRepository, MySqlInvestmentCatalogReader, MySqlInvestmentOpRepository,
 };
@@ -21,5 +22,14 @@ pub fn build(pool: MySqlPool) -> Arc<InvestmentsService> {
         Arc::new(MySqlInvestmentCatalogReader::new(pool.clone())),
         Arc::new(SqlPriceReader::new(pool)),
         Arc::new(SystemClock),
+    ))
+}
+
+pub fn build_portfolio_reader(
+    service: Arc<InvestmentsService>,
+    pool: MySqlPool,
+) -> Arc<dyn PortfolioReader> {
+    Arc::new(adapters::portfolio_reader::InvestmentsPortfolioReader::new(
+        service, pool,
     ))
 }

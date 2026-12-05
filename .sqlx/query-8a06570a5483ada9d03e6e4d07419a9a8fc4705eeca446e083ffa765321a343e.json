@@ -1,0 +1,34 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            select date_sub(o.date, interval (dayofmonth(o.date) - 1) day) as `month!: NaiveDate`,\n                   coalesce(sum(case\n                     when o.type = 'buy' then o.fiat_amount\n                     when o.type = 'sell' then -o.fiat_amount\n                     else 0\n                   end), 0) as `contributed: Decimal`\n            from investment_ops o\n            where o.owner_id = ?\n              and o.deleted_at is null\n              and o.fiat_currency = 'MXN'\n              and o.date between ? and ?\n            group by date_sub(o.date, interval (dayofmonth(o.date) - 1) day)\n            order by date_sub(o.date, interval (dayofmonth(o.date) - 1) day)\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "month!: NaiveDate",
+        "type_info": {
+          "type": "Date",
+          "flags": "BINARY",
+          "max_size": 10
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "contributed: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 48
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "8a06570a5483ada9d03e6e4d07419a9a8fc4705eeca446e083ffa765321a343e"
+}

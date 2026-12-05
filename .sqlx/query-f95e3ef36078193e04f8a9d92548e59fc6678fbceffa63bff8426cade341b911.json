@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            select min(t.date) as `date?: NaiveDate`\n            from transactions t\n            where t.owner_id = ?\n              and t.status = 'confirmed'\n              and t.deleted_at is null\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "date?: NaiveDate",
+        "type_info": {
+          "type": "Date",
+          "flags": "",
+          "max_size": 40
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "f95e3ef36078193e04f8a9d92548e59fc6678fbceffa63bff8426cade341b911"
+}

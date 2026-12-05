@@ -33,4 +33,10 @@ fn api_v1(state: &AppState) -> Router<AppState> {
         .merge(features::prices::adapters::http::router(
             state.prices.clone(),
         ))
+        .merge(features::dashboards::adapters::http::router(
+            state.dashboards.clone(),
+        ))
+        .merge(features::imports::adapters::http::router(
+            state.imports.clone(),
+        ))
 }
