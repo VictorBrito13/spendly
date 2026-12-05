@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE categories SET name = ?, counts_as_real_spending = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "493e2b6dca20b81aa7fb501b1dc8bec5b68ea99f49536dd50335f06aa44d3688"
+}

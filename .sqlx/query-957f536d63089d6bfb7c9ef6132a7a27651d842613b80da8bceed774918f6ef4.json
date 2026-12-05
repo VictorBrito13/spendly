@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO assets (id, symbol, class, kind, decimals) VALUES (?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "957f536d63089d6bfb7c9ef6132a7a27651d842613b80da8bceed774918f6ef4"
+}

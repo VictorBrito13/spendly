@@ -5,3 +5,6 @@
 
 #[path = "features/auth/mod.rs"]
 mod auth;
+
+#[path = "features/catalogs/mod.rs"]
+mod catalogs;

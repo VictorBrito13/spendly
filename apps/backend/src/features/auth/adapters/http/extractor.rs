@@ -13,6 +13,16 @@ pub struct AuthUser {
     pub role: Role,
 }
 
+impl AuthUser {
+    pub fn require_role(&self, role: Role) -> Result<(), AppError> {
+        if self.role == role {
+            Ok(())
+        } else {
+            Err(AppError::forbidden("forbidden", "insufficient permissions"))
+        }
+    }
+}
+
 impl FromRequestParts<AppState> for AuthUser {
     type Rejection = AppError;
 

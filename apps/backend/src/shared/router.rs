@@ -22,5 +22,7 @@ pub fn build(state: AppState) -> Router {
 }
 
 fn api_v1() -> Router<AppState> {
-    Router::new().merge(features::auth::adapters::http::router())
+    Router::new()
+        .merge(features::auth::adapters::http::router())
+        .merge(features::catalogs::adapters::http::router())
 }

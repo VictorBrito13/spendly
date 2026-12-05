@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO custodians (id, name, type, active) VALUES (?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "ec54cc34eb046638cd3420a16891f7e1f906ba61963cd4e150c6d9681aafbc54"
+}

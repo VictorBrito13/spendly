@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT CAST(\n                   (SELECT COUNT(*) FROM investment_ops WHERE asset_id = ?)\n                 + (SELECT COUNT(*) FROM price_snapshots WHERE asset_id = ?)\n               AS SIGNED)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "CAST(\n                   (SELECT COUNT(*) FROM investment_ops WHERE asset_id = ?)\n                 + (SELECT COUNT(*) FROM price_snapshots WHERE asset_id = ?)\n               AS SIGNED)",
+        "type_info": {
+          "type": "LongLong",
+          "flags": "BINARY",
+          "max_size": 21
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "869f50541faeb773772f85e4e460339b673fe944163a3df6fdcd5e4b40cb6773"
+}
