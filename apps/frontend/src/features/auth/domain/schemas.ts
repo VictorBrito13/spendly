@@ -41,5 +41,17 @@ export const registerSchema = z
     message: "Las contraseñas no coinciden.",
   })
 
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Ingresa tu contraseña actual."),
+    newPassword: passwordSchema,
+    repeat: z.string().min(1, "Repite la contraseña nueva."),
+  })
+  .refine((values) => values.repeat === values.newPassword, {
+    path: ["repeat"],
+    message: "Las contraseñas no coinciden.",
+  })
+
 export type LoginValues = z.infer<typeof loginSchema>
 export type RegisterValues = z.infer<typeof registerSchema>
+export type ChangePasswordValues = z.infer<typeof changePasswordSchema>

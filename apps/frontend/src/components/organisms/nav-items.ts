@@ -70,7 +70,7 @@ export const ADMIN_GROUP: NavGroup = {
 }
 
 export const SETTINGS_ITEM: NavItem = {
-  label: "Configuración",
+  label: "Ajustes",
   href: "/settings",
   icon: Settings,
 }

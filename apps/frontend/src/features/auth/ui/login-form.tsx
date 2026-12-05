@@ -18,6 +18,12 @@ import { useAuth } from "../auth-provider"
 import { EMAIL_MAX_LENGTH, loginSchema, type LoginValues } from "../domain/schemas"
 import { describeAuthError, getSafeNext, type FormAlertState } from "./auth-errors"
 import { FormAlert } from "./form-alert"
+import {
+  clearPasswordChanged,
+  getPasswordChangedServerSnapshot,
+  getPasswordChangedSnapshot,
+  subscribePasswordChanged,
+} from "./notices"
 
 function LoginForm() {
   const router = useRouter()
@@ -39,11 +45,19 @@ function LoginForm() {
 
   const [formError, setFormError] = React.useState<FormAlertState | null>(null)
   const [cooldown, setCooldown] = React.useState(0)
+  const passwordChanged = React.useSyncExternalStore(
+    subscribePasswordChanged,
+    getPasswordChangedSnapshot,
+    getPasswordChangedServerSnapshot
+  )
 
   const alertRef = React.useRef<HTMLDivElement>(null)
 
   React.useEffect(() => {
-    if (status === "authenticated") router.replace(nextPath)
+    if (status === "authenticated") {
+      clearPasswordChanged()
+      router.replace(nextPath)
+    }
   }, [status, nextPath, router])
 
   React.useEffect(() => {
@@ -65,6 +79,7 @@ function LoginForm() {
     setFormError(null)
     try {
       await login(values.email, values.password)
+      clearPasswordChanged()
       router.replace(nextPath)
     } catch (error) {
       const state = describeAuthError(error)
@@ -124,7 +139,13 @@ function LoginForm() {
           </FormAlert>
         ) : null}
 
-        {online && !formError && justRegistered ? (
+        {online && !formError && passwordChanged ? (
+          <FormAlert tone="success">
+            Contraseña actualizada. Inicia sesión de nuevo.
+          </FormAlert>
+        ) : null}
+
+        {online && !formError && !passwordChanged && justRegistered ? (
           <FormAlert tone="success">
             Tu cuenta está lista. Inicia sesión.
           </FormAlert>

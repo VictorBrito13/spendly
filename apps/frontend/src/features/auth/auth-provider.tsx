@@ -104,6 +104,10 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
   const changePassword = React.useCallback(
     async (currentPassword: string, newPassword: string) => {
       await authApi.changePassword(currentPassword, newPassword)
+      clearSession()
+      setUser(null)
+      setSessionExpired(false)
+      setStatus("unauthenticated")
     },
     []
   )
