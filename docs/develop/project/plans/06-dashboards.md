@@ -1,6 +1,6 @@
 # 06. Dashboards — Plan
 
-Status: **proposed** (2026-12-04)
+Status: **done** (2026-12-04)
 Roadmap ref: `m1.6` — `docs/develop/project/roadmap.md`
 Sources: `docs/use-cases-and-research.md` (UC-30/31/32, §1 sheet semantics,
 Topic 9), `docs/develop/database/erd.md` (`forecast_params`, ownership),
@@ -166,7 +166,7 @@ keeps the unrounded `Decimal`; only the wire/DTO value is rounded.
 | F23 | Conservador monthly savings = 12m average surplus × `(1 − params.conservative_haircut)` | Full precision; MXN 2 dp display | `Dash-Forecast!B13`; `Dash-Ahorro!B31/B32` | `(154705 − 92954.12)/12 × 0.9 = 4631.316 → 4631.32`. |
 | F24 | `scenario_savings(n) = monthly_savings × n` | Full precision; MXN 2 dp output | `Dash-Forecast!C21:E33` | At n=6: Plan `45000.00`, Hist `39256.66`, Cons `27787.896 → 27787.90`. At n=12: `90000.00`, `78513.32`, `55575.792 → 55575.79`. |
 | F25 | `projected_net_worth(n) = base + scenario_savings(n) + (volatile_value × annual_change_volatiles + stable_value × annual_yield_stables) × n / 12`, where `stable_value = base − volatile_value` | Full precision; MXN 2 dp output | `Dash-Forecast!F21:H33`; base `B15`, volatile `B16`, rest `B17` | Zero-rate fixtures: base `58034.09`, volatile `24556.27307`, rest `33477.81693`. n=6 Plan `103034.09`, Hist `97290.75`, Cons `85821.986 → 85821.99`; n=12 `148034.09`, `136547.41`, `113609.882 → 113609.88`. |
-| F26 | `fees_paid(period) = Σ investment_op.fee_usd × op_date FX`; lifetime = `PortfolioReader.snapshot().fees_mxn_total` | MXN 2 dp (USD secondary) | not in workbook — new indicator | Fees are **not** part of PNL/WAC (m1.4); shown as a separate KPI so cost drag is visible. Period + lifetime variants; MXN primary, USD secondary. |
+| F26 | `fees_paid(period) = Σ investment_op.fee_usd × FX at period end`; lifetime = `PortfolioReader.snapshot().fees_mxn_total` | MXN 2 dp (USD secondary) | not in workbook — new indicator | Fees are **not** part of PNL/WAC (m1.4); shown as a separate KPI so cost drag is visible. Period + lifetime variants; MXN primary, USD secondary. Implementation uses the FX rate on/before the period end (documented deviation from per-op-date FX). |
 
 The forecast formula is intentionally simple/pro-rated (no monthly compounding),
 matching the workbook exactly. `base` is the cumulative net savings/net-worth base;
@@ -240,10 +240,11 @@ Outbound ports (`ports.rs`):
     transfers, bonus, yield, adjustments and conversions are 0. This feeds the
     "contributed to savings" column without duplicating m1.4's valuation logic.
   - `fees_paid(owner_id, from, to) -> Money` (MXN) — sum of op fees in the
-    period, converted at each op-date FX; feeds the `fees_paid` KPI. Lifetime
-    fees come from `snapshot().fees_mxn_total`.
-  - `net_invested_by_class(owner_id, from, to, class) -> Money` — feeds the
-    `money_into_crypto` KPI (accepted; net invested over the selected period).
+    period converted at the FX rate on/before `to`; feeds the `fees_paid` KPI.
+    Lifetime fees come from `snapshot().fees_mxn_total`.
+  - `net_invested_volatile(owner_id, from, to) -> Money` — net invested
+    (buy−sell) in volatile assets (`crypto/coin` + `commodity`) over the period;
+    feeds the `money_into_crypto` KPI.
 - `ForecastParamsRepository`:
   - `find_by_owner(owner_id) -> Option<ForecastParams>`
   - `upsert(owner_id, &ForecastParams) -> ForecastParams`
@@ -690,6 +691,20 @@ Implementation notes:
   Análisis (sidebar + bottom bar), `MonthSelector` in the shell, and any new
   custom components promoted to `components/organisms`; MSW/Vitest dev deps and
   test script in `apps/frontend/package.json`. No auth behaviour changes.
+
+## Deviations
+
+- Windows with fewer than 6/12 complete months divide by the **available**
+  months (minimum 3 for availability), per the resolved open question.
+- `emergency_coverage_months` is returned unavailable (`not_modeled`) and
+  `liquid_balance` is null until m2.6/m2.9 (no cash source yet).
+- `fees_paid` converts period fees at the FX rate on/before the period end, not
+  per operation date; the lifetime figure comes from the portfolio snapshot.
+- Category KPIs use stable slug ids (`spending_by_category_<slug>`, `_all_time`);
+  6m/12m window KPIs share ids and are disambiguated by their `period`.
+- Frontend: recent movements on Panel is a placeholder linking to Movimientos;
+  forecast params save explicitly (no autosave); the chart renders all three
+  scenarios with the tab selecting the detail card. Playwright remains deferred.
 
 ## Open questions
 

@@ -52,8 +52,8 @@ Goal: everything needed to stop using the Google Sheets workbook.
 | m1.3 | **Transactions**: entry, edit, soft delete, search/filter (date, category, text, source); transfers rule | UC-01, UC-02, UC-03 | m1.2 | `03-transactions.md` | done |
 | m1.4 | **Investments**: buy/sell/transfer/bonus/yield/adjustment/conversion ops; portfolio by asset/custodian; PNL & return; liquidity ratio; fees | UC-20, UC-21, UC-22, UC-24 | m1.2 | `04-investments.md` | done |
 | m1.5 | **Prices & FX (automated)**: CMC primary + CoinGecko fallback, scheduled refresh + manual trigger/override | UC-44 | m1.2 | `05-prices.md` | done |
-| m1.6 | **Dashboards**: monthly savings summary, insights KPIs, 3-scenario forecast with editable parameters | UC-30, UC-31, UC-32 | m1.3, m1.4, m1.5 | `06-dashboards.md` | planned |
-| m1.7 | **Imports**: Google Sheets/CSV history import with preview + duplicate detection; source CSV upload | UC-04, UC-05 | m1.3, m1.4 | `07-imports.md` | planned |
+| m1.6 | **Dashboards**: monthly savings summary, insights KPIs, 3-scenario forecast with editable parameters | UC-30, UC-31, UC-32 | m1.3, m1.4, m1.5 | `06-dashboards.md` | done |
+| m1.7 | **Imports**: Sheets/CSV history import with header mapping, preview + duplicate detection | UC-04, UC-05 | m1.3, m1.4 | `07-imports.md` | done |
 
 Frontend slices inside Phase 1 plans: auth UI, admin catalog UI, transactions UI,
 investments UI, dashboard UI, import UI.

@@ -1,6 +1,6 @@
 # 07. Imports — Plan
 
-Status: **proposed** (2026-12-04)
+Status: **done** (2026-12-04)
 Roadmap ref: `m1.7` — `docs/develop/project/roadmap.md`
 Sources of truth: `docs/use-cases-and-research.md` (UC-04/05, §1 sheet semantics,
 §2.6 acceptance, Topic 9 formulas, Topic 10 migration), `docs/develop/project/plans/`
@@ -549,7 +549,7 @@ JSON DTO uses `#[serde(deny_unknown_fields)]`.
 | --- | --- | --- | --- |
 | POST | `/api/v1/imports` | auth (owner) | multipart `file` + required `dataset_kind` + optional `source_kind`; detects header row, proposes mapping (deterministic → optional AI), extracts values, persists a `pending_review` batch + staged cells; `201` + summary incl. mapping; `409 duplicate_batch` if a pending batch has the same hash |
 | GET | `/api/v1/imports` | auth (owner) | history; `status`, `cursor`, `limit` (default 20, max 100); order `created_at DESC, id DESC`; `{items,next_cursor}` |
-| GET | `/api/v1/imports/{id}` | auth (owner) | batch summary + mapping + rows page; `row_status`, `q`, `row_cursor`, `row_limit` (default 200, max 1000); `{batch,rows,next_cursor}`; foreign/missing → 404 |
+| GET | `/api/v1/imports/{id}` | auth (owner) | batch summary + mapping + detected `headers` + rows page; `row_status`, `q`, `row_cursor`, `row_limit` (default 200, max 1000); `{batch,rows,next_cursor,headers}`; foreign/missing → 404 |
 | PATCH | `/api/v1/imports/{id}/mapping` | auth (owner) | set `{header_row?, mapping}`; re-extracts all rows from staged cells and re-validates; pending only; returns updated batch |
 | PATCH | `/api/v1/imports/{id}/rows` | auth (owner) | bulk edit: `{row_ids, category_id}` **or** `{row_ids, include}`; 1–1000 ids; pending only; returns updated batch |
 | POST | `/api/v1/imports/{id}/confirm` | auth (owner) | idempotent; writes eligible rows through the ports; returns final batch + rejected rows; confirmed → same summary |
@@ -975,6 +975,22 @@ Route behavior:
   (route already exists in the navigation map); resolve conflicts in shared
   component files only. `app/(app)/imports/**` and `features/imports/**` are
   feature-owned.
+
+## Deviations
+
+- `import_rows_target_check` is enforced in the application, not the DB: MySQL 8.4
+  rejects CHECK constraints on columns whose FKs use `ON DELETE SET NULL`.
+- JSON-column access uses runtime `sqlx::query`/`query_as` (the workspace has no
+  SQLx `json` feature and `.sqlx/` was merge-owned); the rest uses checked macros.
+- `file_too_large` renders a real 413 through a feature-local HTTP wrapper because
+  shared `AppError` has no 413 variant.
+- Conversion pairing is heuristic (opposite rows on a conversion-marked date share
+  a `conversion_id`); unpaired rows are accepted with a warning.
+- `GET /imports/{id}` now also returns the detected `headers` (added during merge)
+  so the mapping editor can map columns that the mapper missed; the UI only falls
+  back to its upload-time cache if the field is absent.
+- The AI mapper is optional: without `IMPORT_MAPPER_API_KEY` only the
+  deterministic matcher runs. All AI tests use mocked HTTP; Playwright is deferred.
 
 ## Open questions
 
