@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            insert into price_snapshots\n                (id, `date`, asset_id, price_usd, price_mxn, provider)\n            values (?, ?, ?, ?, ?, ?)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "f4e0ab317c2835204b8bddb59d5a3d9f684a85a75e898862252c5262b6d24048"
+}

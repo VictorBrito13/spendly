@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT CAST(COUNT(*) AS SIGNED)\n               FROM custodians\n               WHERE (? = '' OR name LIKE CONCAT('%', ?, '%'))\n                 AND (? = -1 OR active = ?)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "CAST(COUNT(*) AS SIGNED)",
+        "type_info": {
+          "type": "LongLong",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 21
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "0ba7d80577cbb4d359ab39ad16cf2eb218cee0138f838bc03a130c4447a50b0b"
+}

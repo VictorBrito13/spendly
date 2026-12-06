@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO categories (id, name, counts_as_real_spending) VALUES (?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "6a70ea2bd4a5523708288d74ff98dd631afa8a7ac21d6473d1a5b66c7b09d308"
+}

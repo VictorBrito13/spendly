@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT CAST(COUNT(*) AS SIGNED)\n               FROM assets\n               WHERE (? = '' OR symbol LIKE CONCAT('%', ?, '%'))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "CAST(COUNT(*) AS SIGNED)",
+        "type_info": {
+          "type": "LongLong",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 21
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "04e157fbc17729481742e384af85eac49dd4bfd48f95a5507cd39b5c1471a5d6"
+}

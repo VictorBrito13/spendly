@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT CAST(\n                   (SELECT COUNT(*) FROM transactions WHERE custodian_id = ?)\n                 + (SELECT COUNT(*) FROM investment_ops WHERE custodian_id = ?)\n               AS SIGNED)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "CAST(\n                   (SELECT COUNT(*) FROM transactions WHERE custodian_id = ?)\n                 + (SELECT COUNT(*) FROM investment_ops WHERE custodian_id = ?)\n               AS SIGNED)",
+        "type_info": {
+          "type": "LongLong",
+          "flags": "BINARY",
+          "max_size": 21
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "50d01bf40aa473732e2e1d3c53b8a76564177ab84dbd3c75219cdf1b4dca4b76"
+}

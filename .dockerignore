@@ -1,0 +1,17 @@
+.git
+.gitignore
+target
+**/target
+docs
+README.md
+Jenkinsfile
+lefthook.yml
+.env
+.env.*
+!.env.example
+**/node_modules
+**/.next
+**/coverage
+**/*.tsbuildinfo
+**/.DS_Store
+**/*.pem

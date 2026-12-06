@@ -3,6 +3,10 @@
 .env
 .env.*
 !.env.example
+
+# Deployment secrets (keep the *.env.example templates tracked)
+deploy/env/*.env
+!deploy/env/*.env.example
 *.sqlite
 *.sqlite3
 .DS_Store

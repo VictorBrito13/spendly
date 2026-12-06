@@ -1,0 +1,84 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            select id as `id!: Uuid`,\n                   `date` as `date!: NaiveDate`,\n                   asset_id as `asset_id!: Uuid`,\n                   price_usd as `price_usd!: Decimal`,\n                   price_mxn as `price_mxn: Decimal`,\n                   provider,\n                   created_at as `created_at!: DateTime<Utc>`\n            from price_snapshots\n            where `date` = ? and asset_id = ? and provider = ?\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!: Uuid",
+        "type_info": {
+          "type": "String",
+          "flags": "NOT_NULL | PRIMARY_KEY | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 16
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "date!: NaiveDate",
+        "type_info": {
+          "type": "Date",
+          "flags": "NOT_NULL | MULTIPLE_KEY | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 10
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "asset_id!: Uuid",
+        "type_info": {
+          "type": "String",
+          "flags": "NOT_NULL | MULTIPLE_KEY | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 16
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "price_usd!: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 26
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "price_mxn: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "",
+          "max_size": 26
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "provider",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | MULTIPLE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 200
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "created_at!: DateTime<Utc>",
+        "type_info": {
+          "type": "Timestamp",
+          "flags": "NOT_NULL | BINARY | TIMESTAMP",
+          "max_size": 19
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "46dfa9cab81a12b8e2dc7e59e31629898ddc7e0ce6734151c8dc3c011b799669"
+}

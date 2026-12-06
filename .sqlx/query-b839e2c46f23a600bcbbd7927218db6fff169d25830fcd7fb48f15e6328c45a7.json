@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            select cast(count(*) as signed) as `count: i64`\n            from (\n                select 1\n                from transactions t\n                where t.owner_id = ?\n                  and t.status = 'confirmed'\n                  and t.deleted_at is null\n                limit 1\n            ) existing\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count: i64",
+        "type_info": {
+          "type": "LongLong",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 21
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b839e2c46f23a600bcbbd7927218db6fff169d25830fcd7fb48f15e6328c45a7"
+}

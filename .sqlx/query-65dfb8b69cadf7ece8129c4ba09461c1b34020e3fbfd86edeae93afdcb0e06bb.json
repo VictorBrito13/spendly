@@ -1,0 +1,204 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT id as \"id!: Uuid\", owner_id as \"owner_id!: Uuid\", date,\n                      asset_id as \"asset_id!: Uuid\", type as \"op_type\",\n                      quantity as \"quantity!: Decimal\",\n                      fiat_amount as \"fiat_amount: Decimal\", fiat_currency,\n                      price_usd as \"price_usd: Decimal\",\n                      fee_usd as \"fee_usd!: Decimal\",\n                      custodian_id as \"custodian_id: Uuid\",\n                      custodian_to_id as \"custodian_to_id: Uuid\",\n                      conversion_id as \"conversion_id: Uuid\", note, source, external_id,\n                      created_at as \"created_at!: DateTime<Utc>\",\n                      updated_at as \"updated_at!: DateTime<Utc>\",\n                      deleted_at as \"deleted_at: DateTime<Utc>\"\n               FROM investment_ops\n               WHERE id = ? AND owner_id = ? AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!: Uuid",
+        "type_info": {
+          "type": "String",
+          "flags": "NOT_NULL | PRIMARY_KEY | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 16
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "owner_id!: Uuid",
+        "type_info": {
+          "type": "String",
+          "flags": "NOT_NULL | MULTIPLE_KEY | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 16
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "date",
+        "type_info": {
+          "type": "Date",
+          "flags": "NOT_NULL | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 10
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "asset_id!: Uuid",
+        "type_info": {
+          "type": "String",
+          "flags": "NOT_NULL | MULTIPLE_KEY | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 16
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "op_type",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 80
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "quantity!: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 26
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "fiat_amount: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "",
+          "max_size": 26
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "fiat_currency",
+        "type_info": {
+          "type": "String",
+          "flags": "NOT_NULL",
+          "max_size": 12
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "price_usd: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "",
+          "max_size": 26
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "fee_usd!: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "NOT_NULL",
+          "max_size": 26
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "custodian_id: Uuid",
+        "type_info": {
+          "type": "String",
+          "flags": "MULTIPLE_KEY | BINARY",
+          "max_size": 16
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "custodian_to_id: Uuid",
+        "type_info": {
+          "type": "String",
+          "flags": "MULTIPLE_KEY | BINARY",
+          "max_size": 16
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "conversion_id: Uuid",
+        "type_info": {
+          "type": "String",
+          "flags": "BINARY",
+          "max_size": 16
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "note",
+        "type_info": {
+          "type": "Blob",
+          "flags": "BLOB",
+          "max_size": 262140
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "source",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL",
+          "max_size": 80
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "external_id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 1020
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "created_at!: DateTime<Utc>",
+        "type_info": {
+          "type": "Timestamp",
+          "flags": "NOT_NULL | BINARY | TIMESTAMP",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "updated_at!: DateTime<Utc>",
+        "type_info": {
+          "type": "Timestamp",
+          "flags": "NOT_NULL | BINARY | TIMESTAMP | ON_UPDATE_NOW",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "deleted_at: DateTime<Utc>",
+        "type_info": {
+          "type": "Timestamp",
+          "flags": "BINARY",
+          "max_size": 19
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "65dfb8b69cadf7ece8129c4ba09461c1b34020e3fbfd86edeae93afdcb0e06bb"
+}

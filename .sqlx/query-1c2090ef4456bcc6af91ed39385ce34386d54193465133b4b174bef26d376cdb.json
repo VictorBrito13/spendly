@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO balance_snapshots\n               (id, owner_id, date, custodian_id, asset_id, quantity, source, created_at)\n               VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "1c2090ef4456bcc6af91ed39385ce34386d54193465133b4b174bef26d376cdb"
+}
