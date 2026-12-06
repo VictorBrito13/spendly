@@ -3,10 +3,14 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ChartColumn, Wallet } from "lucide-react"
+import { ChartColumn, Info, Wallet } from "lucide-react"
 
 import { EmptyState, ErrorState, PageHeader } from "@/components/molecules"
-import { Alert, AlertDescription } from "@/components/ui/alert"
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -17,7 +21,9 @@ import type { ForecastParamsRequest, ForecastResponse } from "../api/types"
 import { describeDashboardError } from "../domain/errors"
 import {
   FORECAST_SCENARIOS,
+  scenarioDefinition,
   scenarioLabel,
+  scenarioMeta,
   type ForecastScenarioId,
 } from "../domain/forecast"
 import { formatMoney } from "../domain/format"
@@ -25,7 +31,7 @@ import { addMonths } from "../domain/month"
 import { CashflowChart } from "./cashflow-chart"
 import { ForecastChart } from "./forecast-chart"
 import { ForecastParamsForm } from "./forecast-params-form"
-import { KpiGrid } from "./kpi-grid"
+import { FormulaHelp, KpiGrid } from "./kpi-grid"
 import { NetWorthChart } from "./net-worth-chart"
 import { SavingsTable } from "./savings-table"
 import { ScenarioTable } from "./scenario-table"
@@ -176,6 +182,16 @@ function KpisTab({
       <p className="text-sm text-muted-foreground">
         Cada indicador incluye su definición y el periodo que usa.
       </p>
+      <Alert>
+        <Info aria-hidden="true" />
+        <AlertTitle>Tipo de cambio de comisiones</AlertTitle>
+        <AlertDescription>
+          Las comisiones en USD se convierten con el tipo de cambio USD/MXN
+          más reciente disponible. Si el periodo no tiene una cotización
+          exacta, se usa la última conocida, así que ese indicador puede ser
+          una estimación.
+        </AlertDescription>
+      </Alert>
       <KpiGrid kpis={kpis.data} />
     </div>
   )
@@ -196,7 +212,14 @@ function ScenarioDetail({
   return (
     <Card className="gap-3 p-4">
       <CardHeader className="px-0">
-        <CardTitle>{scenarioLabel(scenario)}</CardTitle>
+        <CardTitle className="flex items-center gap-1">
+          {scenarioLabel(scenario)}
+          <FormulaHelp
+            label={scenarioLabel(scenario)}
+            formulaKey={scenarioMeta(scenario).formulaKey}
+            definition={scenarioDefinition(scenario)}
+          />
+        </CardTitle>
         <p className="text-xs text-muted-foreground">
           {projection.months_used > 0
             ? `${projection.months_used} meses usados para el cálculo`

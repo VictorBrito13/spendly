@@ -35,6 +35,8 @@ export const MAX_UPLOAD_LABEL = "5 MB"
 export const MAX_DATA_ROWS = 20_000
 export const MAX_BULK_ROWS = 1_000
 export const DEFAULT_ROW_LIMIT = 1_000
+export const IMPORT_PAGE_SIZE_OPTIONS = [10, 50, 100] as const
+export const DEFAULT_IMPORT_PAGE_SIZE = IMPORT_PAGE_SIZE_OPTIONS[0]
 
 export const UNASSIGNED_COLUMN = "__unassigned__"
 export const NO_CATEGORY = "__none__"

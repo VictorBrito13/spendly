@@ -92,13 +92,15 @@ describe("given the transactions list", () => {
     render(<TransactionListPage initialLimit={2} />)
     await screen.findByText("Comida")
 
-    expect(screen.getByText(/Página 1 de 3/)).toBeInTheDocument()
+    expect(screen.getAllByText(/Página 1 de 3/).length).toBeGreaterThan(0)
     expect(screen.queryByText("Pago nómina")).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole("button", { name: "Siguiente" }))
+    await user.click(
+      screen.getAllByRole("button", { name: "Siguiente" })[0]
+    )
 
     expect(await screen.findByText("Pago nómina")).toBeInTheDocument()
-    expect(screen.getByText(/Página 2 de 3/)).toBeInTheDocument()
+    expect(screen.getAllByText(/Página 2 de 3/).length).toBeGreaterThan(0)
     expect(navigation.replace).toHaveBeenCalledWith(
       "/transactions?page=2&limit=2"
     )

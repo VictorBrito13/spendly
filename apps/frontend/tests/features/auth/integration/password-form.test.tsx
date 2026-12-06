@@ -120,4 +120,34 @@ describe("given the change password form", () => {
     ).toBeInTheDocument()
     expect(mocks.replace).not.toHaveBeenCalled()
   })
+
+  it("when a password is revealed then every password field follows", async () => {
+    const user = userEvent.setup()
+    render(<PasswordForm />)
+
+    const current = screen.getByLabelText("Contraseña actual")
+    const next = screen.getByLabelText("Contraseña nueva")
+    const repeat = screen.getByLabelText("Repite la contraseña nueva")
+
+    expect(current).toHaveAttribute("type", "password")
+    expect(next).toHaveAttribute("type", "password")
+    expect(repeat).toHaveAttribute("type", "password")
+
+    const revealButtons = screen.getAllByRole("button", {
+      name: "Mostrar contraseña",
+    })
+    await user.click(revealButtons[1])
+
+    expect(current).toHaveAttribute("type", "text")
+    expect(next).toHaveAttribute("type", "text")
+    expect(repeat).toHaveAttribute("type", "text")
+
+    await user.click(
+      screen.getAllByRole("button", { name: "Ocultar contraseña" })[0]
+    )
+
+    expect(current).toHaveAttribute("type", "password")
+    expect(next).toHaveAttribute("type", "password")
+    expect(repeat).toHaveAttribute("type", "password")
+  })
 })

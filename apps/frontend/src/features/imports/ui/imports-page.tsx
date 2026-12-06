@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 import { cancelImport, uploadImport } from "../api/client"
 import {
+  clearImportHeaderColumns,
   headerColumnsAt,
   readImportHeaderRows,
   saveImportHeaderColumns,
@@ -60,12 +61,14 @@ function ImportsPage() {
       router.push(`/imports/${batch.id}`)
     } catch (error) {
       setUploadError(describeImportError(error))
+    } finally {
       setUploading(false)
     }
   }
 
   const handleCancel = async (id: string) => {
     await cancelImport(id)
+    clearImportHeaderColumns(id)
     history.reload()
   }
 

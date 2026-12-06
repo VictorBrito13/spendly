@@ -1,9 +1,12 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { ArrowLeft } from "lucide-react"
 
 import { ErrorState, PageHeader } from "@/components/molecules"
+import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
   Field,
@@ -41,11 +44,19 @@ function NewInvestmentPage() {
   return (
     <div
       data-slot="form-page-template"
-      className="flex flex-col gap-4 lg:gap-6"
+      className="mx-auto flex w-full max-w-2xl flex-col gap-4 lg:gap-6"
     >
       <PageHeader
         title="Nueva operación"
         description="Registra una compra, venta, transferencia, ajuste o conversión."
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/investments">
+              <ArrowLeft aria-hidden="true" />
+              Atrás
+            </Link>
+          </Button>
+        }
       />
 
       {catalogs.status === "loading" && !catalogs.data ? (
@@ -64,7 +75,7 @@ function NewInvestmentPage() {
       ) : null}
 
       {catalogs.data ? (
-        <div className="flex w-full max-w-2xl flex-col gap-4">
+        <div className="flex w-full flex-col gap-4">
           <Card className="p-4">
             <Field>
               <FieldLabel htmlFor="investment-mode">

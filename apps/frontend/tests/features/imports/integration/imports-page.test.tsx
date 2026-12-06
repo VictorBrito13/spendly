@@ -72,6 +72,14 @@ describe("given the imports page", () => {
       )
     })
     expect(store.batches[0]?.filename).toBe("nuevo.csv")
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/Analizando archivo/)
+      ).not.toBeInTheDocument()
+    })
+    expect(
+      screen.getByRole("combobox", { name: "Tipo de datos" })
+    ).toBeEnabled()
   })
 
   it("when an xlsx is selected then it shows the accepted format alert", async () => {

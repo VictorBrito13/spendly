@@ -11,6 +11,7 @@ export const TRANSACTION_COPY = {
   detailDescription:
     "Consulta y actualiza la información de este movimiento.",
   createAction: "Nuevo movimiento",
+  back: "Atrás",
   emptyRegister: "Registrar movimiento",
   searchLabel: "Buscar por nota",
   searchPlaceholder: "Buscar por nota…",

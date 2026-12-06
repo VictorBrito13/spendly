@@ -7,7 +7,7 @@ pub use ports::{
     MAX_BULK_ROWS, MAX_PAGE_LIMIT, MAX_ROW_LIMIT, MappingUpdate, RowExtractor, RowQuery,
 };
 pub use service::{
-    ConfirmResult, ImportBatchDetail, ImportBatchPage, ImportBatchView, ImportService, RejectedRow,
-    RowPatch, RowPatchOperation, SystemClock, TracingAuditSink, UploadInput, sanitize_filename,
-    sha256_hex,
+    ConfirmResult, ImportBatchDetail, ImportBatchPage, ImportBatchView, ImportRowStats,
+    ImportService, RejectedRow, RowPatch, RowPatchOperation, SystemClock, TracingAuditSink,
+    UploadInput, sanitize_filename, sha256_hex,
 };

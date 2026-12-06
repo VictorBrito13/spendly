@@ -49,6 +49,54 @@ describe("given a pending import review", () => {
     ).toBeEnabled()
   })
 
+  it("when it loads then the row table is paginated", async () => {
+    server.use(...importHandlers(createImportMockStore()))
+
+    render(<ImportDetailPage id={IMPORT_MOCK_IDS.pending} />)
+
+    await screen.findByText("Comida")
+    expect(
+      screen.getByRole("combobox", { name: "Filas por página" })
+    ).toBeInTheDocument()
+    expect(screen.getByText("Página 1 de 1")).toBeInTheDocument()
+  })
+
+  it("when rows span pages then totals use the whole import, not the page", async () => {
+    const store = createImportMockStore()
+    const rows = importRowsFor(store, IMPORT_MOCK_IDS.pending)
+    const template = rows[0]
+    if (template) {
+      const start = rows.length
+      const end = start + 7
+      for (let index = start + 1; index <= end; index += 1) {
+        rows.push({
+          ...structuredClone(template),
+          id: `40000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+          row_number: index,
+          external_id: `import:v1:${IMPORT_MOCK_IDS.pending}:${index}`,
+        })
+      }
+    }
+    const batch = importBatchFor(store, IMPORT_MOCK_IDS.pending)
+    if (batch) batch.total_rows = rows.length
+    server.use(...importHandlers(store))
+
+    render(<ImportDetailPage id={IMPORT_MOCK_IDS.pending} />)
+
+    await screen.findAllByText("Comida")
+    const newCard = screen
+      .getByText("Nuevas")
+      .closest("[data-slot='stat-card']")
+    expect(newCard).not.toBeNull()
+    expect(
+      within(newCard as HTMLElement).getByText("9")
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText("9 movimientos listos para importar")
+    ).toBeInTheDocument()
+    expect(screen.getByText("Página 1 de 2")).toBeInTheDocument()
+  })
+
   it("when required mapping is missing then confirm is disabled", async () => {
     const store = createImportMockStore()
     const batch = importBatchFor(store, IMPORT_MOCK_IDS.pending)
@@ -270,6 +318,12 @@ describe("given a confirmed import", () => {
     expect(
       screen.getByRole("link", { name: "Ver inversiones" })
     ).toHaveAttribute("href", "/investments")
+    expect(
+      screen.getByRole("link", { name: "Nueva importación" })
+    ).toHaveAttribute("href", "/imports")
+    expect(
+      screen.queryByRole("combobox", { name: "Filas por página" })
+    ).not.toBeInTheDocument()
     expect(
       screen.queryByRole("button", { name: "Confirmar importación" })
     ).not.toBeInTheDocument()

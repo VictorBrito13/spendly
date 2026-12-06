@@ -9,7 +9,7 @@ use crate::features::imports::application::ports::{
     DEFAULT_PAGE_LIMIT, DEFAULT_ROW_LIMIT, MAX_PAGE_LIMIT, MAX_ROW_LIMIT,
 };
 use crate::features::imports::application::service::{
-    ConfirmResult, ImportBatchDetail, ImportBatchPage,
+    ConfirmResult, ImportBatchDetail, ImportBatchPage, ImportRowStats,
 };
 use crate::features::imports::domain::{
     HeaderMapping, ImportBatch, ImportRow, ImportRowPayload, ImportRowStatus, SourceColumn,
@@ -285,13 +285,34 @@ impl From<ImportBatchPage> for ImportHistoryResponse {
 pub struct ImportDetailResponse {
     pub batch: ImportBatchResponse,
     pub rows: Vec<ImportRowResponse>,
+    pub stats: ImportRowStatsResponse,
     pub next_cursor: Option<u32>,
     pub headers: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ImportRowStatsResponse {
+    pub new_rows: u32,
+    pub invalid_rows: u32,
+    pub included_rows: u32,
+    pub skipped_rows: u32,
+}
+
+impl From<&ImportRowStats> for ImportRowStatsResponse {
+    fn from(stats: &ImportRowStats) -> Self {
+        Self {
+            new_rows: stats.new_rows,
+            invalid_rows: stats.invalid_rows,
+            included_rows: stats.included_rows,
+            skipped_rows: stats.skipped_rows,
+        }
+    }
 }
 
 impl From<ImportBatchDetail> for ImportDetailResponse {
     fn from(detail: ImportBatchDetail) -> Self {
         Self {
+            stats: ImportRowStatsResponse::from(&detail.stats),
             batch: ImportBatchResponse::from(&detail.batch),
             rows: detail.rows.iter().map(ImportRowResponse::from).collect(),
             next_cursor: detail.next_cursor,

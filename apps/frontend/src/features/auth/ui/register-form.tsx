@@ -40,6 +40,7 @@ function RegisterForm() {
   const [formError, setFormError] = React.useState<FormAlertState | null>(null)
   const [emailTaken, setEmailTaken] = React.useState(false)
   const [cooldown, setCooldown] = React.useState(0)
+  const [showPassword, setShowPassword] = React.useState(false)
 
   const alertRef = React.useRef<HTMLDivElement>(null)
 
@@ -166,6 +167,8 @@ function RegisterForm() {
           error={errors.password?.message}
           hint={`Mínimo ${PASSWORD_MIN_LENGTH} caracteres. Sin reglas raras: una frase larga funciona.`}
           disabled={pending}
+          visible={showPassword}
+          onVisibilityChange={setShowPassword}
           {...form.register("password")}
         />
 
@@ -174,6 +177,8 @@ function RegisterForm() {
           autoComplete="new-password"
           error={errors.repeat?.message}
           disabled={pending}
+          visible={showPassword}
+          onVisibilityChange={setShowPassword}
           {...form.register("repeat")}
         />
 

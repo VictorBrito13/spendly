@@ -611,7 +611,20 @@ export function importHandlers(
       const rowStatus = url.searchParams.get("row_status")
       const rowCursor = Number(url.searchParams.get("row_cursor") ?? 0)
       const rowLimit = Number(url.searchParams.get("row_limit") ?? 200)
-      const all = rowsOf(store, params.id)
+      const allRows = rowsOf(store, params.id)
+      const stats = {
+        new_rows: allRows.filter((item) => item.status === "new").length,
+        invalid_rows: allRows.filter((item) => item.status === "invalid")
+          .length,
+        included_rows: allRows.filter(
+          (item) =>
+            (item.status === "new" || item.status === "duplicate") &&
+            item.include
+        ).length,
+        skipped_rows: allRows.filter((item) => item.status === "skipped")
+          .length,
+      }
+      const all = allRows
         .filter((item) => (rowStatus ? item.status === rowStatus : true))
         .filter((item) => (rowCursor ? item.row_number > rowCursor : true))
       const rows = all.slice(
@@ -625,6 +638,7 @@ export function importHandlers(
       return HttpResponse.json({
         batch,
         rows,
+        stats,
         next_cursor: next,
       })
     }),

@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "\n                    select ps.price_mxn as `rate?: Decimal`\n                    from price_snapshots ps\n                    join assets a on a.id = ps.asset_id\n                    where a.symbol = 'USD'\n                      and ps.price_mxn is not null\n                    order by ps.date desc, (ps.provider = 'manual') desc, ps.created_at desc\n                    limit 1\n                    ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "rate?: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "",
+          "max_size": 26
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "aa2fe85345c70d6d46f784b51a91a42e7cddcd7e6a70d3664fb15665a0c39841"
+}
