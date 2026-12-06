@@ -1,12 +1,10 @@
 # Provisioning & Deployment — Spendly on AWS EC2
 
-Status: **draft v1** (2026-12-01)
-Scope: infrastructure and deployment for Spendly, one of three course projects.
-The other two projects are developed externally but **share this EC2 and its nginx
-edge**, so the routing is designed for three apps.
-
-Related: `docs/development-standard.md` (engineering rules), `docs/evaluation_criteria.md`
-(the rubric this document satisfies).
+Status: **v4** (2026-12-05)
+Scope: infrastructure and deployment for Spendly, one of three course projects
+that share one EC2 and one nginx edge.
+Related: `docs/development-standard.md`, `docs/evaluation_criteria.md`,
+`docs/develop/project/architecture/README.md`, `deploy/`.
 
 ---
 
@@ -15,62 +13,54 @@ Related: `docs/development-standard.md` (engineering rules), `docs/evaluation_cr
 | Area | Decision |
 | --- | --- |
 | Cloud | AWS EC2, region **us-east-1** |
-| Instance | **t3.medium**, Ubuntu **24.04 LTS** (see §12 capacity note) |
-| Public IP | Elastic IP (stable, required for DuckDNS) |
-| Domain | DuckDNS `spendly.duckdns.org` (test: `spendly-test.duckdns.org`) |
-| TLS | Let's Encrypt via **certbot** on the host |
-| Edge | **nginx** in a dedicated Docker Compose stack (`/opt/edge`) |
-| App runtime | Docker Compose, one stack per environment |
-| Database | **MySQL 8.4 LTS**, port **3306 published to the host and open externally** |
-| Container ports | Only 22, 80, 443, 8080 (Jenkins), 3306 (MySQL) reachable |
-| CI/CD | Jenkins (container) on port 8080, GitHub webhooks |
-| Environments | `test` and `prod` on the same EC2, separate stacks + databases |
-| Registry | **None** — Jenkins builds on the EC2 and keeps images locally |
-| Backups | **None** (accepted risk, see §12) |
-| Git flow | `main` (initial only) → `develop` → `test` → `prod` via PRs |
+| Instance | **t3.medium**, Ubuntu **24.04 LTS** |
+| Public IP | Elastic IP |
+| DNS | **One** DuckDNS name, `spendly.duckdns.org`, pointing at the Elastic IP |
+| TLS | Let's Encrypt via **certbot** (webroot), one certificate |
+| Edge | **nginx** in its own Compose stack (`/opt/edge`) |
+| Routing | **Path prefixes on one host**: `/pro-1` + `/pro-1-api` (Spendly), `/pro-2` + `/pro-2-api`, `/pro-3` + `/pro-3-api` |
+| Spendly app | Next.js `basePath=/pro-1`; API base `/pro-1-api/v1` |
+| App runtime | Docker Compose; **no app ports published** |
+| Database | **One MySQL 8.4 server** on `3306`, **one schema per project**: `spendly`, `pro2`, `pro3` |
+| Reachable ports | Only **22, 80, 443, 8080 (Jenkins), 3306 (MySQL)** |
+| CI/CD | Jenkins container on 8080, GitHub webhooks, **two pipelines** |
+| Pipelines | `test` branch → **CI only** (no deploy); `prod` branch → CI + build + deploy |
+| Images | Built on the EC2, tagged with the git SHA, kept locally (no registry) |
 
-> Change from earlier notes: the stack moves from PostgreSQL to **MySQL 8.4** and the
-> database port is now exposed. `docs/development-standard.md` has been reconciled
-> with this (schema types, SQLx `mysql` feature, branch flow).
+There is **one deployment** (production). The `test` branch only runs the test
+suite; it has no hostname, environment or database of its own.
 
 ---
 
 ## 2. Target architecture
 
 ```text
-                              Internet
-                                 │ 22 / 80 / 443 / 8080 / 3306
-                                 ▼
-                    ┌───────────────────────────┐
-                    │        EC2 instance        │
-                    │  (Elastic IP, DuckDNS)     │
-                    │                            │
-                    │  ┌──────────────────────┐  │
-                    │  │ nginx  (edge stack)  │  │
-                    │  │ :80 :443             │  │
-                    │  └──────┬───────┬───────┘  │
-                    │         │       │          │
-                    │  spendly_frontend_net  spendly_backend_net
-                    │         │       │          │
-                    │   ┌─────▼───┐ ┌─▼───────┐  │
-                    │   │frontend │ │ backend │  │
-                    │   │:3000    │ │ :8080   │  │
-                    │   └─────────┘ └─┬───────┘  │
-                    │                │           │
-                    │   spendly_backend_net       │
-                    │         ┌───────▼──────┐    │
-                    │         │ mysql :3306  │    │
-                    │         └──────────────┘    │
-                    │                             │
-                    │   [project 2]  [project 3]  │  ← external teams,
-                    │        └──────────┘         │    join the edge network
-                    └─────────────────────────────┘
+                                  Internet
+       :22 :80 :443 :8080 :3306       │
+                                      ▼
+                        ┌──────────────────────────────────────────────┐
+                        │                 EC2 (Elastic IP)             │
+                        │                                              │
+                        │  nginx edge :80/:443                         │
+                        │    ├── /           302 → /pro-1              │
+                        │    ├── /pro-1      → spendly-prod-frontend   │
+                        │    ├── /pro-1-api/ → spendly-prod-backend    │
+                        │    │                (mapped to /api/)        │
+                        │    ├── /pro-2, /pro-2-api → project 2        │
+                        │    ├── /pro-3, /pro-3-api → project 3        │
+                        │    └── /healthz    → backend /health         │
+                        │                                              │
+                        │  MySQL 8.4 :3306 (single server)             │
+                        │    schemas: spendly, pro2, pro3              │
+                        │                                              │
+                        │  Jenkins :8080 (docker.sock mounted)         │
+                        │    ├── spendly-test (CI only)                │
+                        │    └── spendly-prod (CI + deploy)            │
+                        └──────────────────────────────────────────────┘
 ```
 
-Network isolation is preserved: the frontend and backend never share a network;
-nginx is the only component attached to both. MySQL is only on `backend_net`, but
-its port is published on the host because the rubric requires 3306 externally
-reachable.
+Only the ports above are reachable; frontend/backend containers are never
+published. nginx reaches them over Docker networks.
 
 ---
 
@@ -78,358 +68,357 @@ reachable.
 
 ### 3.1 Instance
 
-1. Launch an **Ubuntu Server 24.04 LTS** EC2 instance, `t3.medium`, 30 GB gp3.
-2. Allocate an **Elastic IP** and associate it with the instance.
-3. Create/attach an SSH key pair; keep the private key off the server.
+1. Launch **Ubuntu 24.04 LTS**, `t3.medium`, 30 GB gp3.
+2. Allocate and associate an **Elastic IP**.
+3. Create/attach an SSH key pair.
 
-### 3.2 Security group (per rubric: only these ports, all sources)
+### 3.2 Security group
 
 | Port | Service | Source |
 | --- | --- | --- |
 | 22 | SSH | `0.0.0.0/0` |
-| 80 | HTTP (nginx / ACME) | `0.0.0.0/0` |
-| 443 | HTTPS (nginx) | `0.0.0.0/0` |
+| 80 | HTTP / ACME | `0.0.0.0/0` |
+| 443 | HTTPS | `0.0.0.0/0` |
 | 8080 | Jenkins | `0.0.0.0/0` |
 | 3306 | MySQL | `0.0.0.0/0` |
 
-Outbound: all. Everything else closed.
+Everything else closed. Outbound: all (images, crates, pnpm, providers).
 
-> This is the rubric's literal requirement and it is **risky**: SSH, Jenkins and
-> MySQL are exposed to the internet. Mitigations are mandatory (§12).
-
-### 3.3 Host packages and hardening
+### 3.3 Host packages
 
 ```bash
 sudo apt update && sudo apt upgrade -y
 sudo apt install -y ca-certificates curl git certbot fail2ban ufw
-
-# Docker Engine + Compose plugin
 curl -fsSL https://get.docker.com | sudo sh
 sudo usermod -aG docker "$USER"
 
-# Swap to absorb t3.medium memory pressure
-sudo fallocate -l 2G /swapfile
-sudo chmod 600 /swapfile
-sudo mkswap /swapfile
-sudo swapon /swapfile
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
 echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 ```
 
-- SSH: key-only (`PasswordAuthentication no`), `fail2ban` enabled.
-- Jenkins: strong admin password, no self-signup, Matrix Authorization.
+SSH key-only, `fail2ban` enabled.
 
 ---
 
-## 4. Docker & Compose topology
+## 4. Repository deployment artifacts
 
-### 4.1 Networks
-
-| Network | Members | Notes |
-| --- | --- | --- |
-| `spendly_frontend_net` | `frontend`, `nginx` | fixed `name:` in Compose |
-| `spendly_backend_net` | `backend`, `mysql`, `nginx` | fixed `name:` |
-| `edge` (external) | `nginx` + projects 2/3 | created once: `docker network create edge` |
-
-The `edge` network is how the two externally-developed projects connect to the
-shared nginx. They attach their public-facing service to `edge`; nginx also joins
-their project networks (declared `external: true`) or reaches them via `edge`.
-
-### 4.2 Services
-
-| Service | Image | Published | Networks |
-| --- | --- | --- | --- |
-| `nginx` | `nginx:1.27-alpine` | `80:80`, `443:443` | frontend + backend + edge |
-| `frontend` | built from `apps/frontend/Dockerfile` | none | frontend |
-| `backend` | built from `apps/backend/Dockerfile` | none | backend |
-| `mysql` | `mysql:8.4` | `3306:3306` (required) | backend |
-| `jenkins` | built from `jenkins/Dockerfile` | `8080:8080` | dedicated |
-
-Volumes: `mysql_data`, `nginx_certs` (bind to host `/etc/letsencrypt`), `jenkins_home`.
-
----
-
-## 5. MySQL
-
-- Image: `mysql:8.4`, `utf8mb4` / `utf8mb4_0900_ai_ci`.
-- Databases: `spendly_test`, `spendly_prod`.
-- Users:
-  - `spendly_app` — least privilege (`SELECT, INSERT, UPDATE, DELETE` + migration
-    grants on its schema only).
-  - `root` — local only / not used by the app.
-- External access: `3306:3306` published and open per §3.2. Strong random passwords
-  from Jenkins credentials; never committed.
-- SQLx switches from the `postgres` feature to the `mysql` feature. Schema rewrite:
-  `gen_random_uuid()` → app-generated UUIDs, `timestamptz` → `TIMESTAMP`,
-  `numeric` → `DECIMAL`, `boolean` → `TINYINT(1)`, `text` checks → `CHECK`
-  constraints (MySQL ≥ 8.0.16 enforces them).
-- Migrations run on backend startup (`db::run_migrations`) and must be re-runnable.
-
----
-
-## 6. nginx & TLS
-
-### 6.1 Edge stack (`/opt/edge/docker-compose.yml`)
-
-nginx is a **separate Compose stack** (not inside Spendly's stack) so it survives
-app redeploys and can route all three projects.
-
-```yaml
-services:
-  nginx:
-    image: nginx:1.27-alpine
-    ports: ["80:80", "443:443"]
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./conf.d:/etc/nginx/conf.d:ro
-      - /etc/letsencrypt:/etc/letsencrypt:ro
-      - ./certbot/www:/var/www/certbot:ro
-    networks: [spendly_frontend_net, spendly_backend_net, edge]
-    restart: unless-stopped
-
-networks:
-  spendly_frontend_net: { external: true, name: spendly_frontend_net }
-  spendly_backend_net:  { external: true, name: spendly_backend_net }
-  edge:                 { external: true, name: edge }
+```text
+deploy/
+  mysql/
+    docker-compose.yml          # one MySQL server (port 3306)
+    init/01-schemas.sql         # spendly, pro2, pro3
+    init/02-projects.sql.example
+  docker-compose.prod.yml       # Spendly production stack (no published ports)
+  env/
+    mysql.env.example           # -> /opt/spendly/env/mysql.env
+    prod.env.example            # -> /opt/spendly/env/prod.env
+  edge/
+    docker-compose.yml          # nginx on 80/443
+    nginx.conf
+    conf.d/00-acme.conf         # HTTP-01 challenge (single host)
+    conf.d/spendly.conf         # /pro-1, /pro-1-api, /healthz
+    conf.d/projects.locations   # /pro-2, /pro-3 (included inside the server)
+    conf.d/proxy-common.inc
+  jenkins/
+    Dockerfile                  # Jenkins + docker CLI + compose v2
+    docker-compose.yml
+Jenkinsfile                     # CI + prod build + deploy + rollback
 ```
 
-### 6.2 Routing
+---
 
-```nginx
-# conf.d/spendly.conf
-server {
-    listen 80;
-    server_name spendly.duckdns.org;
-    location /.well-known/acme-challenge/ { root /var/www/certbot; }
-    location / { return 301 https://$host$request_uri; }
-}
+## 5. Database (one server, one schema per project)
 
-server {
-    listen 443 ssl;
-    server_name spendly.duckdns.org;
-    ssl_certificate     /etc/letsencrypt/live/spendly.duckdns.org/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/spendly.duckdns.org/privkey.pem;
+### 5.1 Start MySQL
 
-    location /api/ { proxy_pass http://backend:8080; }
-    location /     { proxy_pass http://frontend:3000; }
-}
-```
-
-Test: `spendly-test.duckdns.org` gets an equivalent server block pointing at the
-test stack. Projects 2 and 3 add their own `conf.d/<project>.conf` blocks with
-their own `server_name`s and upstreams.
-
-### 6.3 DuckDNS
-
-Create the DuckDNS subdomains (`spendly`, `spendly-test`) pointing at the Elastic
-IP, then keep them updated:
+> Stop any local development MySQL first: both use host port `3306`.
 
 ```bash
-*/5 * * * * curl -s "https://www.duckdns.org/update?domains=spendly&token=$TOKEN&ip=" >/dev/null
+sudo mkdir -p /opt/spendly/env
+sudo cp deploy/env/mysql.env.example /opt/spendly/env/mysql.env
+sudo chmod 600 /opt/spendly/env/mysql.env
+# edit the three passwords
+
+cp -r deploy/mysql /opt/spendly/mysql       # once (or run from the repo)
+cd /opt/spendly/mysql
+docker compose --env-file /opt/spendly/env/mysql.env up -d
+docker compose --env-file /opt/spendly/env/mysql.env ps
 ```
 
-The token lives in a root-only file (or Jenkins credentials), never in git.
-
-### 6.4 Certbot
+`init/01-schemas.sql` runs **only on a fresh data volume** and creates
+`spendly`, `pro2` and `pro3`. On an existing volume:
 
 ```bash
-sudo certbot certonly --webroot -w /var/www/certbot \
-  -d spendly.duckdns.org -d spendly-test.duckdns.org \
+docker exec -i spendly-mysql mysql -uroot -p < deploy/mysql/init/01-schemas.sql
+```
+
+### 5.2 Credentials
+
+`MYSQL_USER` (default `spendly`) is created by the image with rights on
+`MYSQL_DATABASE` (`spendly`). Projects 2/3 add their own users with
+`02-projects.sql.example`. Passwords live only in `/opt/spendly/env/*.env`.
+
+The backend runs `db::run_migrations` on startup.
+
+---
+
+## 6. nginx edge & TLS (step by step)
+
+DNS first: create **one** DuckDNS name, `spendly.duckdns.org`, pointing at the
+Elastic IP.
+
+### 6.1 Bootstrap the ACME endpoint (before certificates exist)
+
+```bash
+sudo mkdir -p /opt/edge/conf.d /opt/edge/certbot/www
+sudo cp deploy/edge/nginx.conf              /opt/edge/nginx.conf
+sudo cp deploy/edge/docker-compose.yml      /opt/edge/docker-compose.yml
+sudo cp deploy/edge/conf.d/00-acme.conf     /opt/edge/conf.d/
+sudo cp deploy/edge/conf.d/proxy-common.inc /opt/edge/conf.d/
+# do NOT copy spendly.conf yet
+cd /opt/edge
+# created by the prod deploy; create now if the app has not been deployed yet:
+sudo docker network create spendly_prod_frontend_net 2>/dev/null || true
+sudo docker network create spendly_prod_backend_net  2>/dev/null || true
+sudo docker network create edge                      2>/dev/null || true
+docker compose up -d
+```
+
+### 6.2 Issue the certificate
+
+```bash
+sudo certbot certonly --webroot -w /opt/edge/certbot/www \
+  --cert-name spendly -d spendly.duckdns.org \
   --email 20233tn233@utez.edu.mx --agree-tos --non-interactive
 ```
 
-Renewal (cron or systemd timer) with a reload hook:
+### 6.3 Enable the full config
 
 ```bash
-0 3 * * * certbot renew --quiet --deploy-hook \
-  "docker compose -f /opt/edge/docker-compose.yml exec nginx nginx -s reload"
+sudo cp deploy/edge/conf.d/spendly.conf        /opt/edge/conf.d/
+sudo cp deploy/edge/conf.d/projects.locations  /opt/edge/conf.d/
+cd /opt/edge && docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload
 ```
 
----
+Routing:
 
-## 7. Jenkins
-
-### 7.1 What is `docker.sock`?
-
-`/var/run/docker.sock` is the Unix socket the Docker daemon listens on. Mounting it
-into a container lets that container ask the **host's** Docker daemon to build and
-run images (so Jenkins can build the app images without its own Docker daemon).
-Caveat: access to the socket is effectively **root on the host** — anyone who can
-use it can control Docker. It is accepted here for the course environment; the
-safer alternative is a Jenkins agent running on the host.
-
-"Credentials" are not a folder you edit: Jenkins stores them **inside its home
-directory** (`$JENKINS_HOME`), encrypted with `$JENKINS_HOME/secrets/`. Because we
-mount `jenkins_home` as a volume, jobs, config and credentials survive container
-recreation. Add/edit them via the Jenkins UI → *Manage Jenkins → Credentials →
-System → Global*.
-
-### 7.2 Jenkins container
-
-Build a small image with the Docker CLI (the stock image does not include it):
-
-```dockerfile
-# jenkins/Dockerfile
-FROM jenkins/jenkins:lts
-USER root
-RUN apt-get update && apt-get install -y docker.io && rm -rf /var/lib/apt/lists/*
-USER jenkins
-```
-
-```bash
-docker build -t spendly-jenkins ./jenkins
-docker run -d --name jenkins --restart unless-stopped \
-  -p 8080:8080 -p 50000:50000 \
-  -v jenkins_home:/var/jenkins_home \
-  -v /var/run/docker.sock:/var/run/docker.sock \
-  --group-add "$(stat -c '%g' /var/run/docker.sock)" \
-  spendly-jenkins
-```
-
-### 7.3 Credentials (IDs)
-
-| ID | Contents |
+| URL | Target |
 | --- | --- |
-| `spendly-db-password` | MySQL app user password |
-| `spendly-jwt-secret` | JWT signing secret |
-| `duckdns-token` | DuckDNS update token |
-| `github-token` | GitHub repo access (checkout + webhooks) |
+| `/` | 302 → `/pro-1` |
+| `/pro-1`, `/pro-1/...` | `spendly-prod-frontend:3000` (Next basePath) |
+| `/pro-1-api/<rest>` | `spendly-prod-backend:8080/api/<rest>` |
+| `/healthz` | `spendly-prod-backend:8080/health` |
+| `/pro-2`, `/pro-2-api` | project 2 (uncomment in `projects.locations`) |
+| `/pro-3`, `/pro-3-api` | project 3 |
 
-### 7.4 Pipelines and webhooks
+The API location rewrites the auth cookie path
+(`proxy_cookie_path /api/v1 /pro-1-api/v1`) so refresh and CSRF cookies are sent
+under the public prefix. The frontend location keeps `/pro-1` intact; Next
+canonicalizes `/pro-1/` to `/pro-1`, so nginx must not add a trailing-slash
+redirect.
 
-One `Jenkinsfile` at the repo root with branch-conditional stages:
+### 6.4 Renewal
 
-| Stage | Runs on | Action |
-| --- | --- | --- |
-| `checkout` | all | GitHub checkout |
-| `backend-ci` | all | `fmt --check`, `clippy -D warnings`, `test`, `deny` |
-| `frontend-ci` | all | lint, `tsc --noEmit`, tests, build |
-| `build-images` | `test`, `prod` | build frontend/backend images locally, tag with git SHA |
-| `deploy-test` | `test` | `docker compose -f ...test.yml up -d` |
-| `deploy-prod` | `prod` | `docker compose -f ...prod.yml up -d` |
-
-Webhook: GitHub repo → *Settings → Webhooks* →
-`http://<elastic-ip>:8080/github-webhook/` with a secret token; enable
-"GitHub hook trigger for GITScm polling" on the Jenkins job.
-
-No registry: Jenkins builds the SHA-tagged images on the EC2 and keeps them in the
-local Docker daemon. Deploy and rollback both use those local tags (never `latest`).
+```bash
+# root crontab
+0 3 * * * certbot renew --quiet --deploy-hook "docker exec spendly-edge nginx -s reload"
+```
 
 ---
 
-## 8. Environments
+## 7. Jenkins (step by step)
 
-| | Test | Prod |
+### 7.1 Build and start the Jenkins container
+
+```bash
+sudo mkdir -p /opt/spendly      # Jenkins mounts this path
+cd deploy/jenkins
+export DOCKER_GID=$(stat -c '%g' /var/run/docker.sock)
+docker compose up -d --build
+docker exec spendly-jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+```
+
+Open `http://<elastic-ip>:8080`, unlock, install suggested plugins (Pipeline,
+Git, GitHub).
+
+The image adds the Docker CLI and Compose v2; CI runs inside `rust:1.99-bookworm`
+and `node:24-bookworm-slim` containers, so Jenkins needs no Rust/Node.
+
+### 7.2 Credentials
+
+*Manage Jenkins → Credentials → System → Global*:
+
+| ID | Type | Contents |
 | --- | --- | --- |
-| Branch | `test` | `prod` |
-| Compose | `/opt/spendly/docker-compose.test.yml` | `/opt/spendly/docker-compose.prod.yml` |
-| Database | `spendly_test` | `spendly_prod` |
-| Domain | `spendly-test.duckdns.org` | `spendly.duckdns.org` |
-| Backend port | 18080 (internal) | 8080 (internal) |
+| `github-token` | Username with password | GitHub user + PAT (repo scope) |
 
-Both stacks live on the same EC2 and use the same nginx edge, which routes by
-`server_name`. MySQL may run once with two databases, or once per stack — start
-with one instance and two databases.
+Deployment secrets live in `/opt/spendly/env/{mysql,prod}.env` (0600), read by
+Jenkins through the mounted `/opt/spendly` volume.
+
+### 7.3 Create the two pipelines
+
+**`spendly-test` — tests only**
+
+1. *New Item → Pipeline*, name `spendly-test`.
+2. *Build Triggers* → **GitHub hook trigger for GITScm polling**.
+3. *Pipeline → Pipeline script from SCM*: Git URL, credentials `github-token`,
+   Branch Specifier `*/test`, Script Path `Jenkinsfile`.
+4. Save. The `test` branch runs only the CI stages.
+
+**`spendly-prod` — CI + deploy**
+
+Repeat with name `spendly-prod` and Branch Specifier `*/prod`. Build/deploy run
+only on this branch. The `DEPLOY_ENV_OVERRIDE=prod` parameter can force a deploy.
+
+### 7.4 GitHub webhook
+
+Repo → *Settings → Webhooks → Add webhook*:
+
+- Payload URL: `http://<elastic-ip>:8080/github-webhook/`
+- Content type: `application/json`
+- Events: **Just the push event**
+
+Both jobs receive it; the branch specifier decides which runs.
+
+### 7.5 Prepare deploy state
+
+```bash
+sudo mkdir -p /opt/spendly/env /opt/spendly/state
+sudo cp deploy/env/prod.env.example /opt/spendly/env/prod.env
+sudo chmod 600 /opt/spendly/env/*.env
+# edit DATABASE_URL, JWT_SECRET, bootstrap admin, provider keys, etc.
+sudo chown -R 1000:1000 /opt/spendly/state
+```
+
+### 7.6 Pipeline stages
+
+| Stage | `spendly-test` (`test`) | `spendly-prod` (`prod`) |
+| --- | --- | --- |
+| Backend CI (fmt/clippy/tests on throwaway MySQL) | yes | yes |
+| Supply chain (`cargo deny`) | yes | yes |
+| Frontend CI (lint/tsc/tests/next build) | yes | yes |
+| Build images | no | yes, with `--build-arg NEXT_PUBLIC_BASE_PATH=/pro-1 --build-arg NEXT_PUBLIC_API_BASE=/pro-1-api/v1` |
+| Deploy + health check + rollback | no | yes |
+
+No registry: images are local and referenced by SHA. The frontend image needs
+the base-path build args in **both** the builder and runtime stages (Next reads
+`basePath` from the config at startup too); the Dockerfile declares them in both.
 
 ---
 
-## 9. Server layout
+## 8. First deployment order
+
+1. **MySQL** (§5.1) — creates `spendly_db_net` and the schemas.
+2. **Jenkins** (§7.1–7.5).
+3. Push to `prod` — creates `spendly_prod_{frontend,backend}_net` and deploys.
+4. **Edge** (§6.1–6.3) after the app networks exist.
+5. Smoke tests:
+   ```bash
+   curl -fsS https://spendly.duckdns.org/healthz
+   curl -fsS https://spendly.duckdns.org/pro-1/manifest.webmanifest
+   ```
+
+Pushing to `test` only runs the test suite; it never deploys.
+
+---
+
+## 9. Environment
+
+| | Production |
+| --- | --- |
+| Branch | `prod` |
+| Compose | `deploy/docker-compose.prod.yml` |
+| Project | `spendly-prod` |
+| Schema | `spendly` |
+| Env file | `/opt/spendly/env/prod.env` |
+| Frontend | `spendly-prod-frontend:3000` (internal) |
+| Backend | `spendly-prod-backend:8080` (internal) |
+| Public app | `https://spendly.duckdns.org/pro-1` |
+| Public API | `https://spendly.duckdns.org/pro-1-api` |
+
+The `test` branch has no deployment, host, schema, or env file.
+
+---
+
+## 10. Server layout
 
 ```text
 /opt/
   edge/                 nginx compose + conf.d + certbot webroot
   spendly/
-    compose.test.yml
-    compose.prod.yml
-    .env.test           (0600, not in git)
-    .env.prod           (0600, not in git)
-    # Secrets (JWT, DB, SPENDLY_MASTER_KEY) live only in these env files /
-    # Jenkins credentials. KMS/Secrets Manager are NOT used: the AWS Academy
-    # Learner Lab cannot host long-lived keys (LabRole-only IAM, rotating
-    # session credentials, class end date). See 08-sync-foundation.md.
-  jenkins/              Dockerfile
-  duckdns.env           (0600)
-/var/lib/docker/volumes/jenkins_home
+    env/                mysql.env, prod.env   (0600)
+    state/              prod.previous (last good SHA)
+    mysql/              copy of deploy/mysql (optional)
+  jenkins/              copy of deploy/jenkins (optional)
+/var/lib/docker/volumes/{spendly_mysql_data,spendly_jenkins_home}
 ```
+
+KMS/Secrets Manager are not used (AWS Academy lab; see
+`plans/08-sync-foundation.md`).
 
 ---
 
-## 10. Deploy & rollback runbook
+## 11. Deploy & rollback runbook
 
 ```bash
-# Deploy (normally done by Jenkins; images already built locally)
-cd /opt/spendly
-docker compose -f docker-compose.prod.yml up -d
-docker compose -f docker-compose.prod.yml ps
+export IMAGE_TAG=<sha>
+export SPENDLY_ENV_FILE=/opt/spendly/env/prod.env
+docker compose -p spendly-prod -f deploy/docker-compose.prod.yml \
+  --env-file "$SPENDLY_ENV_FILE" up -d --no-build --remove-orphans
+docker exec spendly-edge nginx -s reload
 
-# Logs
-docker compose -f docker-compose.prod.yml logs -f backend
+docker compose -p spendly-prod -f deploy/docker-compose.prod.yml logs -f backend
 
-# Rollback to a previous SHA
-IMAGE_TAG=<previous-sha> docker compose -f docker-compose.prod.yml up -d
-
-# Reload nginx after config/cert changes
-docker compose -f /opt/edge/docker-compose.yml exec nginx nginx -s reload
+# Roll back
+export IMAGE_TAG=$(cat /opt/spendly/state/prod.previous)
+docker compose -p spendly-prod -f deploy/docker-compose.prod.yml \
+  --env-file /opt/spendly/env/prod.env up -d --no-build --remove-orphans
 ```
 
-Health: every service has a `healthcheck`; the deploy stage fails if
-`/health/db` does not return 200 after startup.
+The Jenkins prod pipeline performs this automatically and rolls back on a failed
+health check.
 
 ---
 
-## 11. Git flow (per rubric [7])
+## 12. Git flow
 
 ```text
 main ──(initial upload only, then frozen)
   └── develop ──[PR]──> test ──[PR]──> prod
 ```
 
-- `main`: initial import only; never receives further changes.
-- `develop`: integration; CI runs on every push/PR.
-- `test`: PR from `develop`; deploys the test environment.
-- `prod`: PR from `test`; deploys production.
-
-Jenkins is triggered by GitHub webhooks on `develop`, `test` and `prod`.
+`test` runs CI; `prod` runs CI and deploys production.
 
 ---
 
-## 12. Accepted risks & open items
+## 13. Accepted risks & open items
 
-Accepted (per course requirements):
-- MySQL 3306 and SSH 22 open to `0.0.0.0/0`. Mitigate with key-only SSH, `fail2ban`,
-  strong DB passwords, and a least-privilege DB user.
-- Jenkins 8080 open. Mitigate with a strong admin password, no signup, Matrix auth.
-- **No backups.** Accepted for the course; data loss is possible. If this changes,
-  add a daily `mysqldump` to S3 with retention.
-- `t3.medium` (4 GB) runs Jenkins + MySQL + 3 apps. A 2 GB swap file is added; if
-  the instance thrashes, upgrade to `t3.large` (8 GB).
+Accepted:
+- SSH, Jenkins and MySQL are reachable from the internet (rubric).
+- No backups (course scope).
+- `t3.medium` runs Jenkins + MySQL + three apps; 2 GB swap required.
+- Jenkins has `/var/run/docker.sock` and a writable `/opt/spendly` mount.
 
-Resolved:
-- Certbot email: `20233tn233@utez.edu.mx`.
-- No container registry; images stay local on the EC2.
-
-Open items:
-1. Domains/ports for **projects 2 and 3** so nginx `server_name`s can be finalized.
-2. Auth details are defined in `docs/auth.md`.
+Open:
+1. Projects 2/3 locations (`deploy/edge/conf.d/projects.locations`).
+2. Whether projects 2/3 share the `spendly` DB user or get their own
+   (`deploy/mysql/init/02-projects.sql.example`).
 
 ---
 
-## 13. Rubric coverage
+## 14. Rubric coverage
 
-| Rubric requirement | Covered by |
+| Requirement | Covered by |
 | --- | --- |
-| Backend + frontend + DB | §4.2 services |
+| Backend + frontend + DB | §2, §4–6 |
 | AWS EC2 deployment | §3 |
-| Security context | §3.3, §7.3, MySQL least privilege |
-| Modules by roles / SuperAdmin / 2+ roles | roles pass (separate doc) |
-| Test + prod pipelines | §7.4, §8 |
-| Webhooks | §7.4 |
-| Lockfiles | `Cargo.lock`, `pnpm-lock.yaml` (CI uses locked installs) |
-| HTTP inside EC2, only allowed ports | §3.2, §4 |
-| DuckDNS | §6.3 |
-| Certbot / HTTPS renewal | §6.4 |
+| One MySQL port 3306, only allowed ports | §1, §3.2, §8 |
+| App containers not published | §2, `deploy/docker-compose.prod.yml` |
 | Reverse proxy + HTTPS | §6 |
-| EC2 with Jenkins/Docker/git | §3.3, §7 |
-| 3 projects on the EC2, Docker | §2, §4.1 |
-| PWA | `development-standard.md` / frontend README |
-| Deployment flow `main → develop → test → prod` | §11 |
-| Env vars + GitHub creds as Jenkins credentials | §7.3 |
+| Test + prod pipelines | §7 (test = CI, prod = deploy) |
+| Webhooks | §7.4 |
+| 3 projects on one EC2 | §2, §6.3, `/pro-N` routing |
+| DuckDNS + certbot renewal | §6.2, §6.4 |
+| Git flow `main → develop → test → prod` | §12 |
+| Env vars + GitHub creds as Jenkins credentials | §7.2, §7.5 |

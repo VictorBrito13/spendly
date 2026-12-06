@@ -1,0 +1,38 @@
+# One MySQL server for all three course projects (and Spendly's test/prod).
+# It is the only database port allowed by the rubric (3306).
+#
+#   docker compose --env-file /opt/spendly/env/mysql.env \
+#     -f deploy/mysql/docker-compose.yml up -d
+#
+# Schemas are created by init/01-schemas.sql on first initialization only.
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: spendly-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in mysql.env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-spendly}
+      MYSQL_USER: ${MYSQL_USER:-spendly}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in mysql.env}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - spendly_db_net
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+networks:
+  spendly_db_net:
+    name: spendly_db_net
+    driver: bridge
+
+volumes:
+  mysql_data:
+    name: spendly_mysql_data

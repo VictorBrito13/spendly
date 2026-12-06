@@ -1,0 +1,52 @@
+# Spendly production app stack.
+#
+# No ports are published: the nginx edge reaches these containers on the
+# `spendly_prod_*` networks. MySQL is the single shared server on
+# `spendly_db_net` (deploy/mysql), addressed as `mysql:3306`.
+#
+#   SPENDLY_ENV_FILE=/opt/spendly/env/prod.env IMAGE_TAG=<sha> \
+#     docker compose -p spendly-prod -f deploy/docker-compose.prod.yml up -d --no-build
+name: spendly-prod
+
+services:
+  backend:
+    image: spendly-backend:${IMAGE_TAG:?set IMAGE_TAG}
+    container_name: spendly-prod-backend
+    restart: unless-stopped
+    env_file: ${SPENDLY_ENV_FILE:?set SPENDLY_ENV_FILE to /opt/spendly/env/prod.env}
+    networks:
+      - backend_net
+      - db_net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health/db"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  frontend:
+    image: spendly-frontend:${IMAGE_TAG:?set IMAGE_TAG}
+    container_name: spendly-prod-frontend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+    networks:
+      - frontend_net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/pro-1/manifest.webmanifest').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+networks:
+  frontend_net:
+    name: spendly_prod_frontend_net
+    driver: bridge
+  backend_net:
+    name: spendly_prod_backend_net
+    driver: bridge
+  db_net:
+    name: spendly_db_net
+    external: true
