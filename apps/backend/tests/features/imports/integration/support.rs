@@ -34,7 +34,9 @@ pub fn test_config() -> Config {
         import_mapper_provider: "deterministic".to_string(),
         import_mapper_base_url: "http://localhost".to_string(),
         import_mapper_api_key: None,
-        import_mapper_model: "test".to_string(),
+        import_mapper_model: Some("test".to_string()),
+        import_mapper_http_referer: None,
+        import_mapper_app_title: None,
         import_mapper_timeout_secs: 5,
     }
 }

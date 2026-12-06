@@ -28,10 +28,17 @@ pub struct Config {
     /// Import header-mapper provider: `deterministic` or `openai_compatible`.
     /// Defaults to AI-when-key-present as described by the imports plan.
     pub import_mapper_provider: String,
+    /// OpenAI-compatible chat endpoint. Defaults to OpenRouter.
     pub import_mapper_base_url: String,
     /// Env-only secret. Never logged, serialized or returned.
     pub import_mapper_api_key: Option<String>,
-    pub import_mapper_model: String,
+    /// Required when the AI mapper is enabled; there is no hardcoded default.
+    /// An OpenRouter model id (e.g. `openai/gpt-4o-mini`).
+    pub import_mapper_model: Option<String>,
+    /// Optional OpenRouter attribution header (`HTTP-Referer`).
+    pub import_mapper_http_referer: Option<String>,
+    /// Optional OpenRouter attribution header (`X-Title`).
+    pub import_mapper_app_title: Option<String>,
     pub import_mapper_timeout_secs: u64,
 }
 
@@ -66,6 +73,11 @@ impl fmt::Debug for Config {
                 &self.import_mapper_api_key.as_ref().map(|_| "<redacted>"),
             )
             .field("import_mapper_model", &self.import_mapper_model)
+            .field(
+                "import_mapper_http_referer",
+                &self.import_mapper_http_referer,
+            )
+            .field("import_mapper_app_title", &self.import_mapper_app_title)
             .field(
                 "import_mapper_timeout_secs",
                 &self.import_mapper_timeout_secs,
@@ -128,11 +140,10 @@ impl Config {
         let import_mapper_base_url = env::var("IMPORT_MAPPER_BASE_URL")
             .ok()
             .filter(|value| !value.trim().is_empty())
-            .unwrap_or_else(|| "https://api.openai.com/v1".to_string());
-        let import_mapper_model = env::var("IMPORT_MAPPER_MODEL")
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-            .unwrap_or_else(|| "gpt-4o-mini".to_string());
+            .unwrap_or_else(|| "https://openrouter.ai/api/v1".to_string());
+        let import_mapper_model = optional_value("IMPORT_MAPPER_MODEL");
+        let import_mapper_http_referer = optional_value("IMPORT_MAPPER_HTTP_REFERER");
+        let import_mapper_app_title = optional_value("IMPORT_MAPPER_APP_TITLE");
         let import_mapper_timeout_secs = parse_u64("IMPORT_MAPPER_TIMEOUT_SECS", 15)?;
 
         Ok(Self {
@@ -155,6 +166,8 @@ impl Config {
             import_mapper_base_url,
             import_mapper_api_key,
             import_mapper_model,
+            import_mapper_http_referer,
+            import_mapper_app_title,
             import_mapper_timeout_secs,
         })
     }
@@ -196,6 +209,13 @@ fn parse_u64(name: &str, default: u64) -> Result<u64> {
 
 fn optional_secret(name: &str) -> Option<String> {
     env::var(name).ok().filter(|value| !value.trim().is_empty())
+}
+
+fn optional_value(name: &str) -> Option<String> {
+    env::var(name)
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
 }
 
 fn provider_order(name: &str, default: &str) -> String {

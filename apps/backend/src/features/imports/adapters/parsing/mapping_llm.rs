@@ -11,14 +11,17 @@ use crate::features::imports::domain::{
     SourceColumn,
 };
 
-/// OpenAI-compatible chat endpoint used only when the deterministic matcher
-/// cannot map the required fields. The request contains only the dataset kind,
-/// the header strings and the canonical-field catalog: never cell values.
+/// OpenAI-compatible chat endpoint (OpenRouter by default) used only when the
+/// deterministic matcher cannot map the required fields. The request contains
+/// only the dataset kind, the header strings and the canonical-field catalog:
+/// never cell values.
 pub struct LlmHeaderMapper {
     client: reqwest::Client,
     base_url: String,
     api_key: String,
     model: String,
+    http_referer: Option<String>,
+    app_title: Option<String>,
 }
 
 impl LlmHeaderMapper {
@@ -37,7 +40,21 @@ impl LlmHeaderMapper {
             base_url: base_url.into().trim_end_matches('/').to_string(),
             api_key: api_key.into(),
             model: model.into(),
+            http_referer: None,
+            app_title: None,
         }
+    }
+
+    /// Adds the optional OpenRouter attribution headers (`HTTP-Referer` and
+    /// `X-Title`). Other OpenAI-compatible providers ignore them.
+    pub fn with_attribution(
+        mut self,
+        http_referer: Option<String>,
+        app_title: Option<String>,
+    ) -> Self {
+        self.http_referer = http_referer;
+        self.app_title = app_title;
+        self
     }
 
     async fn request(
@@ -83,14 +100,18 @@ impl LlmHeaderMapper {
         });
 
         for _ in 0..2 {
-            if let Ok(response) = self
+            let mut request = self
                 .client
                 .post(&endpoint)
                 .bearer_auth(&self.api_key)
-                .json(&body)
-                .send()
-                .await
-            {
+                .json(&body);
+            if let Some(referer) = &self.http_referer {
+                request = request.header("HTTP-Referer", referer);
+            }
+            if let Some(title) = &self.app_title {
+                request = request.header("X-Title", title);
+            }
+            if let Ok(response) = request.send().await {
                 if !response.status().is_success() {
                     return Err(ai_error("AI mapper returned an unsuccessful status"));
                 }

@@ -198,10 +198,15 @@ confirm/cancel (retention still an open question). The mapping cache keyed by
 
 **Provider/config (env-only):** `IMPORT_MAPPER_PROVIDER` (`deterministic` |
 `openai_compatible`, default deterministic-with-AI-when-key-present),
-`IMPORT_MAPPER_BASE_URL`, `IMPORT_MAPPER_API_KEY`, `IMPORT_MAPPER_MODEL`,
-`IMPORT_MAPPER_TIMEOUT_SECS`. If no key is set, the feature works fully with the
-deterministic matcher + manual mapping corrections. Keys are never logged,
-serialized, or returned.
+`IMPORT_MAPPER_BASE_URL` (defaults to OpenRouter,
+`https://openrouter.ai/api/v1`), `IMPORT_MAPPER_API_KEY`, `IMPORT_MAPPER_MODEL`
+(required when the AI mapper is enabled; there is no hardcoded default),
+`IMPORT_MAPPER_TIMEOUT_SECS`, and the optional OpenRouter attribution headers
+`IMPORT_MAPPER_HTTP_REFERER` / `IMPORT_MAPPER_APP_TITLE` (sent only when set). If
+no key is set, the feature works fully with the deterministic matcher + manual
+mapping corrections. If a key is set but the model is missing, a warning is
+logged and the AI mapper stays disabled. Keys are never logged, serialized, or
+returned.
 
 ### CSV parsing rules (`domain/parsing.rs` + `adapters/parsing/csv.rs`)
 
@@ -1040,10 +1045,13 @@ Route behavior:
 13. **Quantity/price locale ambiguity:** the chosen money-vs-quantity separator
     rules should be confirmed against real exports (especially `1.234` and
     `0.001`).
-14. **AI mapper provider/model:** the plan targets any OpenAI-compatible endpoint
-    via `IMPORT_MAPPER_*`; confirm which provider/model and whether AI is enabled
-    whenever a key is present (default) or must be explicitly toggled. Cost is
-    one call per upload only when deterministic mapping is insufficient.
+14. **AI mapper provider/model:** the default provider is OpenRouter
+    (`https://openrouter.ai/api/v1`) via the OpenAI-compatible `IMPORT_MAPPER_*`
+    settings; any OpenAI-compatible endpoint still works by overriding
+    `IMPORT_MAPPER_BASE_URL`. The model has no hardcoded default and must be set
+    (`IMPORT_MAPPER_MODEL`, e.g. `openai/gpt-4o-mini`) or the AI mapper stays
+    disabled with a warning. Cost is one call per upload only when deterministic
+    mapping is insufficient.
 15. **Mapping cache:** keep an in-process/TTL cache or a DB table keyed by
     `(dataset_kind, header names)` to avoid repeat AI calls? Default: in-process
     bounded cache; no new table in m1.7.

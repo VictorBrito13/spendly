@@ -23,8 +23,8 @@ The app is read-only with respect to money: it records and analyses, it never mo
 - Dashboards: monthly savings, workbook-parity KPIs, 3-scenario forecast with
   editable parameters.
 - Imports: CSV/Sheets-export history import with header detection, deterministic or
-  optional AI header mapping (headers only), preview, duplicate detection and
-  idempotent confirm.
+  optional AI header mapping via OpenRouter (headers only), preview, duplicate
+  detection and idempotent confirm.
 - PWA shell, dark/light themes, offline fallback, Playwright E2E, Docker images and
   a Compose stack.
 

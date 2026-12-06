@@ -35,14 +35,32 @@ pub fn build(
         .import_mapper_provider
         .eq_ignore_ascii_case("openai_compatible")
     {
-        config.import_mapper_api_key.as_ref().map(|api_key| {
-            Arc::new(LlmHeaderMapper::new(
-                config.import_mapper_base_url.clone(),
-                api_key.clone(),
-                config.import_mapper_model.clone(),
-                config.import_mapper_timeout_secs,
-            )) as Arc<dyn application::ports::HeaderMapper>
-        })
+        match (
+            config.import_mapper_api_key.as_ref(),
+            config.import_mapper_model.as_ref(),
+        ) {
+            (Some(api_key), Some(model)) => Some(Arc::new(
+                LlmHeaderMapper::new(
+                    config.import_mapper_base_url.clone(),
+                    api_key.clone(),
+                    model.clone(),
+                    config.import_mapper_timeout_secs,
+                )
+                .with_attribution(
+                    config.import_mapper_http_referer.clone(),
+                    config.import_mapper_app_title.clone(),
+                ),
+            )
+                as Arc<dyn application::ports::HeaderMapper>),
+            (Some(_), None) => {
+                tracing::warn!(
+                    "IMPORT_MAPPER_MODEL is not set; AI header mapping is disabled and only \
+                     deterministic mapping will run"
+                );
+                None
+            }
+            (None, _) => None,
+        }
     } else {
         None
     };
