@@ -1,27 +1,28 @@
-# One MySQL server for all three course projects (and Spendly's test/prod).
-# It is the only database port allowed by the rubric (3306).
+# One MySQL 8.0 server for Spendly, matching the EC2's existing practice.
+# Created once, outside the app deploys so Jenkins never stops the database.
 #
-#   docker compose --env-file /opt/spendly/env/mysql.env \
+#   docker network create spendly-net        # once
+#   docker compose -p spendly-db --env-file <mysql.env> \
 #     -f deploy/mysql/docker-compose.yml up -d
-#
-# Schemas are created by init/01-schemas.sql on first initialization only.
+name: spendly-db
+
 services:
   mysql:
-    image: mysql:8.4
+    image: mysql:8.0
     container_name: spendly-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in mysql.env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-spendly}
       MYSQL_USER: ${MYSQL_USER:-spendly}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in mysql.env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD}
     ports:
       - "3306:3306"
     volumes:
-      - mysql_data:/var/lib/mysql
+      - spendly_mysql_data:/var/lib/mysql
       - ./init:/docker-entrypoint-initdb.d:ro
     networks:
-      - spendly_db_net
+      - spendly-net
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
       interval: 5s
@@ -29,10 +30,10 @@ services:
       retries: 20
 
 networks:
-  spendly_db_net:
-    name: spendly_db_net
-    driver: bridge
+  spendly-net:
+    external: true
+    name: spendly-net
 
 volumes:
-  mysql_data:
+  spendly_mysql_data:
     name: spendly_mysql_data

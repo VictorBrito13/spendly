@@ -5,6 +5,8 @@ FROM rust:1.99-bookworm AS builder
 WORKDIR /app
 
 ENV SQLX_OFFLINE=true
+# The EC2 has ~2 GiB RAM; keep the release build from exhausting it.
+ENV CARGO_BUILD_JOBS=2
 
 COPY Cargo.toml Cargo.lock ./
 COPY apps/backend/Cargo.toml apps/backend/Cargo.toml

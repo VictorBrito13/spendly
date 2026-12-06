@@ -1,9 +1,0 @@
-# Example: extra schemas/users for projects 2 and 3.
-# Rename to 02-projects.sql in deploy/mysql/init/ and set the passwords.
-# Only runs on a fresh MySQL data volume; apply manually on an existing one:
-#   docker exec -i spendly-mysql mysql -uroot -p < 02-projects.sql
-CREATE USER IF NOT EXISTS 'pro2'@'%' IDENTIFIED BY 'CHANGE_ME_PRO2';
-CREATE USER IF NOT EXISTS 'pro3'@'%' IDENTIFIED BY 'CHANGE_ME_PRO3';
-GRANT ALL PRIVILEGES ON pro2.* TO 'pro2'@'%';
-GRANT ALL PRIVILEGES ON pro3.* TO 'pro3'@'%';
-FLUSH PRIVILEGES;
