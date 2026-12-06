@@ -104,7 +104,7 @@ pipeline {
                         -v "$WORKSPACE":/src -w /src/apps/frontend \
                         -v spendly-pnpm-store:/root/.local/share/pnpm/store \
                         "$NODE_IMAGE" \
-                        sh -c 'corepack enable && corepack prepare pnpm@11.9.0 --activate && pnpm install --frozen-lockfile && pnpm lint && pnpm exec tsc --noEmit && pnpm test && pnpm build'
+                        sh -c 'corepack enable && corepack prepare pnpm@11.9.0 --activate && pnpm install --frozen-lockfile && pnpm lint && pnpm exec next typegen && pnpm exec tsc --noEmit && pnpm test && pnpm build'
                 '''
             }
         }
