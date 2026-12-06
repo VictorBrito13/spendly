@@ -1,0 +1,44 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            select ps.date,\n                   ps.price_mxn as `price_mxn!: Decimal`,\n                   ps.provider\n            from price_snapshots ps\n            join assets a on a.id = ps.asset_id\n            where a.symbol = 'USD'\n              and ps.date <= ?\n              and ps.price_mxn is not null\n            order by ps.date desc, (ps.provider = 'manual') desc, ps.created_at desc\n            limit 1\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "date",
+        "type_info": {
+          "type": "Date",
+          "flags": "NOT_NULL | MULTIPLE_KEY | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 10
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "price_mxn!: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "",
+          "max_size": 26
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "provider",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | MULTIPLE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 200
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "51539f712482eb7c5fd6ddb716b18bbce98c5a2d6e8509cc67e809f0287bd6c0"
+}

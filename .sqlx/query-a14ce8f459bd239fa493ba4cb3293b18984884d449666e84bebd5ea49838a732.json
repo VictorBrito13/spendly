@@ -1,0 +1,64 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            select planned_monthly_savings as `planned_monthly_savings: Decimal`,\n                   conservative_haircut as `conservative_haircut: Decimal`,\n                   annual_change_volatiles as `annual_change_volatiles: Decimal`,\n                   annual_yield_stables as `annual_yield_stables: Decimal`,\n                   updated_at as `updated_at: DateTime<Utc>`\n            from forecast_params\n            where owner_id = ?\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "planned_monthly_savings: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "NOT_NULL",
+          "max_size": 26
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "conservative_haircut: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "NOT_NULL",
+          "max_size": 26
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "annual_change_volatiles: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "NOT_NULL",
+          "max_size": 26
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "annual_yield_stables: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "NOT_NULL",
+          "max_size": 26
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "updated_at: DateTime<Utc>",
+        "type_info": {
+          "type": "Timestamp",
+          "flags": "NOT_NULL | BINARY | TIMESTAMP | ON_UPDATE_NOW",
+          "max_size": 19
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a14ce8f459bd239fa493ba4cb3293b18984884d449666e84bebd5ea49838a732"
+}

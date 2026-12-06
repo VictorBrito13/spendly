@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            select coalesce(sum(case\n                     when o.type = 'buy' then o.fiat_amount\n                     when o.type = 'sell' then -o.fiat_amount\n                     else 0\n                   end), 0) as `total: Decimal`\n            from investment_ops o\n            join assets a on a.id = o.asset_id\n            where o.owner_id = ?\n              and o.deleted_at is null\n              and o.fiat_currency = 'MXN'\n              and o.date between ? and ?\n              and ((a.class = 'crypto' and a.kind = 'coin') or a.class = 'commodity')\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "total: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 48
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d839bb118b205fc90e35315273bcdfa2d70aa2aee14bf1e29f809c33c2f05dfe"
+}

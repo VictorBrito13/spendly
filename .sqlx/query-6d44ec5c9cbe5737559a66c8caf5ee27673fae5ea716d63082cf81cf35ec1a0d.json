@@ -1,0 +1,54 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            select\n                coalesce(sum(case when t.type = 'income' then t.amount else 0 end), 0)\n                    as `all_income: Decimal`,\n                coalesce(sum(case\n                    when t.type = 'income'\n                     and lower(coalesce(t.note, '')) like '%salario%'\n                    then t.amount else 0 end), 0) as `salary_income: Decimal`,\n                coalesce(sum(case\n                    when t.type = 'expense'\n                     and (t.category_id is null or c.counts_as_real_spending = 1)\n                    then t.amount else 0 end), 0) as `real_spending: Decimal`,\n                coalesce(sum(case\n                    when t.type = 'expense' and c.counts_as_real_spending = 0\n                    then t.amount else 0 end), 0) as `non_real_spending: Decimal`\n            from transactions t\n            left join categories c on c.id = t.category_id\n            where t.owner_id = ?\n              and t.status = 'confirmed'\n              and t.deleted_at is null\n              and t.date < ?\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "all_income: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 48
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "salary_income: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 48
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "real_spending: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 48
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "non_real_spending: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 48
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "6d44ec5c9cbe5737559a66c8caf5ee27673fae5ea716d63082cf81cf35ec1a0d"
+}

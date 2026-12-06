@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE investment_ops\n               SET deleted_at = ?, updated_at = ?\n               WHERE id = ? AND owner_id = ? AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "0e8e261cf9ba4c4cdf64011ac465bcf0d2fc5f637aaa6209ded0925994501e3d"
+}

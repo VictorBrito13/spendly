@@ -1,0 +1,39 @@
+# One MySQL 8.0 server for Spendly, matching the EC2's existing practice.
+# Created once, outside the app deploys so Jenkins never stops the database.
+#
+#   docker network create spendly-net        # once
+#   docker compose -p spendly-db --env-file <mysql.env> \
+#     -f deploy/mysql/docker-compose.yml up -d
+name: spendly-db
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: spendly-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-spendly}
+      MYSQL_USER: ${MYSQL_USER:-spendly}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      - spendly_mysql_data:/var/lib/mysql
+      - ./init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - spendly-net
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+networks:
+  spendly-net:
+    external: true
+    name: spendly-net
+
+volumes:
+  spendly_mysql_data:
+    name: spendly_mysql_data

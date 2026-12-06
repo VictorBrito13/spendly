@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            insert into forecast_params (\n                id,\n                owner_id,\n                planned_monthly_savings,\n                conservative_haircut,\n                annual_change_volatiles,\n                annual_yield_stables\n            )\n            values (?, ?, ?, ?, ?, ?)\n            on duplicate key update\n                planned_monthly_savings = values(planned_monthly_savings),\n                conservative_haircut = values(conservative_haircut),\n                annual_change_volatiles = values(annual_change_volatiles),\n                annual_yield_stables = values(annual_yield_stables)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "89132b589b96d9bb28876df3e9bf4a207f6d13f46c0d582b20d08208d0bc7118"
+}

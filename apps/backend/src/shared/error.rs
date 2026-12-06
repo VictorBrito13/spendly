@@ -25,6 +25,12 @@ pub enum AppError {
     #[error("{message}")]
     Conflict { code: &'static str, message: String },
 
+    #[error("{message}")]
+    TooManyRequests { code: &'static str, message: String },
+
+    #[error("internal error")]
+    Internal,
+
     #[error(transparent)]
     Database(#[from] sqlx::Error),
 }
@@ -64,6 +70,13 @@ impl AppError {
             message: message.into(),
         }
     }
+
+    pub fn too_many_requests(code: &'static str, message: impl Into<String>) -> Self {
+        Self::TooManyRequests {
+            code,
+            message: message.into(),
+        }
+    }
 }
 
 impl IntoResponse for AppError {
@@ -89,6 +102,24 @@ impl IntoResponse for AppError {
             }
             AppError::Conflict { code, message } => {
                 (StatusCode::CONFLICT, *code, "Conflict", message.clone())
+            }
+            AppError::TooManyRequests { code, message } => (
+                StatusCode::TOO_MANY_REQUESTS,
+                *code,
+                "Too many requests",
+                message.clone(),
+            ),
+            AppError::Internal => {
+                tracing::error!(
+                    trace_id = request_id::current().as_deref().unwrap_or("-"),
+                    "internal error"
+                );
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "internal_error",
+                    "Internal server error",
+                    "An unexpected error occurred.".to_string(),
+                )
             }
             AppError::Database(sqlx::Error::RowNotFound) => (
                 StatusCode::NOT_FOUND,

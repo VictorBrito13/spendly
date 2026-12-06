@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO investment_ops\n               (id, owner_id, date, asset_id, type, quantity, fiat_amount, fiat_currency,\n                price_usd, fee_usd, custodian_id, custodian_to_id, conversion_id, note,\n                source, external_id, created_at, updated_at)\n               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 18
+    },
+    "nullable": []
+  },
+  "hash": "2f0b335146cb499f51547cbd8df2dbc9250e6d1ea9347442f5f173e984b86e51"
+}

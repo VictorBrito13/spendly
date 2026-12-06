@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Hosted under /pro-1 in production (single-domain path-prefix routing).
+  // Empty in development so the app stays at the root.
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? "",
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
@@ -28,6 +31,17 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "Content-Type", value: "application/manifest+json" },
         ],
+      },
+    ];
+  },
+  async rewrites() {
+    const target = (
+      process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080"
+    ).replace(/\/$/, "");
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${target}/api/:path*`,
       },
     ];
   },

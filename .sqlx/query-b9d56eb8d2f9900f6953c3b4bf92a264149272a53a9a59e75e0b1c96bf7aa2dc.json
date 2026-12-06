@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            insert into price_snapshots\n                (id, `date`, asset_id, price_usd, price_mxn, provider)\n            values (?, ?, ?, ?, ?, ?)\n            on duplicate key update\n                price_usd = ?,\n                price_mxn = ?,\n                created_at = current_timestamp\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "b9d56eb8d2f9900f6953c3b4bf92a264149272a53a9a59e75e0b1c96bf7aa2dc"
+}

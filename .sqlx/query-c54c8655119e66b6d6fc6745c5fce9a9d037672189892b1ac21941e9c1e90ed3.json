@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE assets SET symbol = ?, class = ?, kind = ?, decimals = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "c54c8655119e66b6d6fc6745c5fce9a9d037672189892b1ac21941e9c1e90ed3"
+}

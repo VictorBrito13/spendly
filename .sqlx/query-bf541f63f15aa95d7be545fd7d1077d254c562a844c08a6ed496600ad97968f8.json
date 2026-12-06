@@ -1,0 +1,44 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            select c.id as `category_id?: Uuid`,\n                   c.name as `category_name?: String`,\n                   coalesce(sum(t.amount), 0) as `amount: Decimal`\n            from transactions t\n            left join categories c on c.id = t.category_id\n            where t.owner_id = ?\n              and t.status = 'confirmed'\n              and t.deleted_at is null\n              and t.type = 'expense'\n              and (t.category_id is null or c.counts_as_real_spending = 1)\n              and t.date >= ?\n              and t.date < ?\n            group by c.id, c.name\n            order by c.name\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "category_id?: Uuid",
+        "type_info": {
+          "type": "String",
+          "flags": "PRIMARY_KEY | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 16
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "category_name?: String",
+        "type_info": {
+          "type": "VarString",
+          "flags": "UNIQUE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 400
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "amount: Decimal",
+        "type_info": {
+          "type": "NewDecimal",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 48
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "bf541f63f15aa95d7be545fd7d1077d254c562a844c08a6ed496600ad97968f8"
+}

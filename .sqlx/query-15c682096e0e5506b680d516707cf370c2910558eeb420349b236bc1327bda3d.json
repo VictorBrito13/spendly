@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO transactions\n               (id, owner_id, date, type, amount, currency, category_id, note,\n                custodian_id, custodian_to_id, source, external_id, status,\n                created_at, updated_at, deleted_at)\n               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 15
+    },
+    "nullable": []
+  },
+  "hash": "15c682096e0e5506b680d516707cf370c2910558eeb420349b236bc1327bda3d"
+}

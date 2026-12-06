@@ -1,20 +1,96 @@
 services:
   mysql:
     image: mysql:8.4
+    restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: spendly
-      MYSQL_USER: spendly
-      MYSQL_PASSWORD: spendly
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-spendly}
+      MYSQL_USER: ${MYSQL_USER:-spendly}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-spendly}
     ports:
       - "3306:3306"
     volumes:
       - spendly_mysqldata:/var/lib/mysql
+    networks:
+      - backend_net
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
       interval: 5s
       timeout: 5s
       retries: 10
+
+  backend:
+    image: spendly-backend:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: mysql://${MYSQL_USER:-spendly}:${MYSQL_PASSWORD:-spendly}@mysql:3306/${MYSQL_DATABASE:-spendly}
+      PORT: "8080"
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      RUST_LOG: ${RUST_LOG:-info,spendly_backend=debug}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+      ACCESS_TOKEN_TTL_SECS: ${ACCESS_TOKEN_TTL_SECS:-900}
+      REFRESH_TOKEN_TTL_SECS: ${REFRESH_TOKEN_TTL_SECS:-604800}
+      SPENDLY_BOOTSTRAP_ADMIN_EMAIL: ${SPENDLY_BOOTSTRAP_ADMIN_EMAIL:-}
+      SPENDLY_BOOTSTRAP_ADMIN_PASSWORD: ${SPENDLY_BOOTSTRAP_ADMIN_PASSWORD:-}
+      CMC_API_KEY: ${CMC_API_KEY:-}
+      COINGECKO_API_KEY: ${COINGECKO_API_KEY:-}
+      COINGECKO_BASE_URL: ${COINGECKO_BASE_URL:-https://api.coingecko.com/api/v3}
+      FRANKFURTER_BASE_URL: ${FRANKFURTER_BASE_URL:-https://api.frankfurter.dev}
+      PRICE_REFRESH_HOURS: ${PRICE_REFRESH_HOURS:-24}
+      PRICE_PROVIDER_ORDER: ${PRICE_PROVIDER_ORDER:-cmc,coingecko}
+      PRICE_FX_PROVIDER_ORDER: ${PRICE_FX_PROVIDER_ORDER:-cmc,coingecko,frankfurter}
+      IMPORT_MAPPER_PROVIDER: ${IMPORT_MAPPER_PROVIDER:-deterministic}
+      IMPORT_MAPPER_BASE_URL: ${IMPORT_MAPPER_BASE_URL:-https://openrouter.ai/api/v1}
+      IMPORT_MAPPER_API_KEY: ${IMPORT_MAPPER_API_KEY:-}
+      IMPORT_MAPPER_MODEL: ${IMPORT_MAPPER_MODEL:-}
+      IMPORT_MAPPER_TIMEOUT_SECS: ${IMPORT_MAPPER_TIMEOUT_SECS:-15}
+      IMPORT_MAPPER_HTTP_REFERER: ${IMPORT_MAPPER_HTTP_REFERER:-}
+      IMPORT_MAPPER_APP_TITLE: ${IMPORT_MAPPER_APP_TITLE:-}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - backend_net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health/db"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  frontend:
+    image: spendly-frontend:${IMAGE_TAG:-local}
+    build:
+      context: ./apps/frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - frontend_net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/manifest.webmanifest').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+networks:
+  backend_net:
+    name: spendly_backend_net
+    driver: bridge
+  frontend_net:
+    name: spendly_frontend_net
+    driver: bridge
 
 volumes:
   spendly_mysqldata:

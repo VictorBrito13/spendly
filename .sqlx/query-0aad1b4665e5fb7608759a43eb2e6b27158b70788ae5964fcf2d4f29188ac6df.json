@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE investment_ops SET\n                 date = ?, asset_id = ?, type = ?, quantity = ?, fiat_amount = ?,\n                 fiat_currency = ?, price_usd = ?, fee_usd = ?, custodian_id = ?,\n                 custodian_to_id = ?, conversion_id = ?, note = ?, updated_at = ?\n               WHERE id = ? AND owner_id = ? AND deleted_at IS NULL AND source = 'manual'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 15
+    },
+    "nullable": []
+  },
+  "hash": "0aad1b4665e5fb7608759a43eb2e6b27158b70788ae5964fcf2d4f29188ac6df"
+}

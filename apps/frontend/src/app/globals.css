@@ -1,8 +1,7 @@
 @import "tailwindcss";
-
-:root {
-  color-scheme: dark;
-}
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "../styles/tokens.css";
 
 html,
 body {
@@ -10,6 +9,5 @@ body {
 }
 
 body {
-  background-color: #0b1220;
   -webkit-tap-highlight-color: transparent;
 }
