@@ -3,6 +3,7 @@
 import * as React from "react"
 
 import { MoneyText, StatusBadge } from "@/components/atoms"
+import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -27,6 +28,7 @@ import { describeRowError } from "../domain/errors"
 import { decimalValue, formatImportDate, formatQuantity } from "../domain/format"
 import {
   IMPORT_ROW_STATUS_LABELS,
+  IMPORT_PAGE_SIZE_OPTIONS,
   INVESTMENT_TYPE_LABELS,
   NO_CATEGORY,
   ROW_STATUS_TONES,
@@ -42,9 +44,15 @@ type ImportReviewTableProps = {
   readOnly: boolean
   busy: boolean
   selectedIds: string[]
+  page: number
+  pageCount: number
+  pageSize: number
+  loadingPage: boolean
   onSelectedChange: (ids: string[]) => void
   onIncludeChange: (row: ImportRowDto, include: boolean) => void
   onCategoryChange: (row: ImportRowDto, categoryId: string | null) => void
+  onPageChange: (page: number) => void
+  onPageSizeChange: (size: number) => void
 }
 
 function rowNote(row: ImportRowDto) {
@@ -138,6 +146,73 @@ function CategorySelect({
   )
 }
 
+function ImportTablePagination({
+  page,
+  pageCount,
+  pageSize,
+  loading,
+  onPageChange,
+  onPageSizeChange,
+}: {
+  page: number
+  pageCount: number
+  pageSize: number
+  loading: boolean
+  onPageChange: (page: number) => void
+  onPageSizeChange: (size: number) => void
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <span>{IMPORT_COPY.rowsPerPage}</span>
+        <Select
+          value={String(pageSize)}
+          onValueChange={(value) => onPageSizeChange(Number(value))}
+          disabled={loading}
+        >
+          <SelectTrigger
+            size="sm"
+            aria-label={IMPORT_COPY.rowsPerPage}
+            className="w-20"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {IMPORT_PAGE_SIZE_OPTIONS.map((option) => (
+              <SelectItem key={option} value={String(option)}>
+                {option}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="text-sm text-muted-foreground" aria-live="polite">
+          {IMPORT_COPY.page} {page} {IMPORT_COPY.of} {pageCount}
+        </span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={loading || page <= 1}
+          onClick={() => onPageChange(page - 1)}
+        >
+          {IMPORT_COPY.previousPage}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={loading || page >= pageCount}
+          onClick={() => onPageChange(page + 1)}
+        >
+          {IMPORT_COPY.nextPage}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 function ImportReviewTable({
   batch,
   rows,
@@ -145,9 +220,15 @@ function ImportReviewTable({
   readOnly,
   busy,
   selectedIds,
+  page,
+  pageCount,
+  pageSize,
+  loadingPage,
   onSelectedChange,
   onIncludeChange,
   onCategoryChange,
+  onPageChange,
+  onPageSizeChange,
 }: ImportReviewTableProps) {
   const isMobile = useIsMobile()
   const isTransactions = batch.dataset_kind === "transactions"
@@ -231,13 +312,22 @@ function ImportReviewTable({
             </Card>
           )
         })}
+        <ImportTablePagination
+          page={page}
+          pageCount={pageCount}
+          pageSize={pageSize}
+          loading={busy || loadingPage}
+          onPageChange={onPageChange}
+          onPageSizeChange={onPageSizeChange}
+        />
       </div>
     )
   }
 
   return (
-    <Card className="overflow-hidden p-0">
-      <Table>
+    <div className="flex flex-col gap-3">
+      <Card className="overflow-hidden p-0">
+        <Table>
         <TableHeader>
           <TableRow>
             <TableHead className="w-10">
@@ -246,7 +336,7 @@ function ImportReviewTable({
                   allSelected ? true : someSelected ? "indeterminate" : false
                 }
                 disabled={readOnly || busy || selectableRows.length === 0}
-                aria-label="Seleccionar todas las filas"
+                aria-label="Seleccionar todas las filas de esta página"
                 onCheckedChange={toggleAll}
               />
             </TableHead>
@@ -321,8 +411,17 @@ function ImportReviewTable({
             </TableRow>
           ))}
         </TableBody>
-      </Table>
-    </Card>
+        </Table>
+      </Card>
+      <ImportTablePagination
+        page={page}
+        pageCount={pageCount}
+        pageSize={pageSize}
+        loading={busy || loadingPage}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+      />
+    </div>
   )
 }
 

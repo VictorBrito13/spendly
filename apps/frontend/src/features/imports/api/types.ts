@@ -63,9 +63,17 @@ export type ImportHistoryResponse = {
   next_cursor: string | null
 }
 
+export type ImportRowStatsDto = {
+  new_rows: number
+  invalid_rows: number
+  included_rows: number
+  skipped_rows: number
+}
+
 export type ImportDetailResponse = {
   batch: ImportBatchDto
   rows: ImportRowDto[]
+  stats?: ImportRowStatsDto
   next_cursor: number | null
   headers?: string[]
 }

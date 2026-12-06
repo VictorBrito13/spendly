@@ -17,7 +17,9 @@ import type { ForecastParamsRequest, ForecastResponse } from "../api/types"
 import { describeDashboardError } from "../domain/errors"
 import {
   FORECAST_SCENARIOS,
+  scenarioDefinition,
   scenarioLabel,
+  scenarioMeta,
   type ForecastScenarioId,
 } from "../domain/forecast"
 import { formatMoney } from "../domain/format"
@@ -25,7 +27,7 @@ import { addMonths } from "../domain/month"
 import { CashflowChart } from "./cashflow-chart"
 import { ForecastChart } from "./forecast-chart"
 import { ForecastParamsForm } from "./forecast-params-form"
-import { KpiGrid } from "./kpi-grid"
+import { FormulaHelp, KpiGrid } from "./kpi-grid"
 import { NetWorthChart } from "./net-worth-chart"
 import { SavingsTable } from "./savings-table"
 import { ScenarioTable } from "./scenario-table"
@@ -196,7 +198,14 @@ function ScenarioDetail({
   return (
     <Card className="gap-3 p-4">
       <CardHeader className="px-0">
-        <CardTitle>{scenarioLabel(scenario)}</CardTitle>
+        <CardTitle className="flex items-center gap-1">
+          {scenarioLabel(scenario)}
+          <FormulaHelp
+            label={scenarioLabel(scenario)}
+            formulaKey={scenarioMeta(scenario).formulaKey}
+            definition={scenarioDefinition(scenario)}
+          />
+        </CardTitle>
         <p className="text-xs text-muted-foreground">
           {projection.months_used > 0
             ? `${projection.months_used} meses usados para el cálculo`

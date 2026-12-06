@@ -23,9 +23,25 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 import type { ForecastResponse } from "../api/types"
-import { scenarioLabel } from "../domain/forecast"
+import {
+  scenarioDefinition,
+  scenarioLabel,
+  scenarioMeta,
+  type ForecastScenarioId,
+} from "../domain/forecast"
 import { formatMoney } from "../domain/format"
 import { formatMonthLabel } from "../domain/month"
+import { FormulaHelp } from "./kpi-grid"
+
+function scenarioHelp(id: ForecastScenarioId) {
+  return (
+    <FormulaHelp
+      label={scenarioLabel(id)}
+      formulaKey={scenarioMeta(id).formulaKey}
+      definition={scenarioDefinition(id)}
+    />
+  )
+}
 
 const CHART_CONFIG: ChartConfig = {
   plan: { label: "Plan", color: "var(--chart-1)" },
@@ -145,8 +161,9 @@ function ForecastChart({ forecast, title }: ForecastChartProps) {
           <ul className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-3">
             {forecast.scenarios.map((scenario) => (
               <li key={scenario.scenario} className="flex flex-col">
-                <span className="font-medium text-foreground">
+                <span className="flex items-center gap-0.5 font-medium text-foreground">
                   {scenarioLabel(scenario.scenario)}
+                  {scenarioHelp(scenario.scenario)}
                 </span>
                 <span>
                   {formatMoney(scenario.monthly_savings)} / mes · 12 m{" "}
@@ -161,9 +178,24 @@ function ForecastChart({ forecast, title }: ForecastChartProps) {
           <TableHeader>
             <TableRow>
               <TableHead>Mes</TableHead>
-              <TableHead className="text-right">Plan</TableHead>
-              <TableHead className="text-right">Histórico</TableHead>
-              <TableHead className="text-right">Conservador</TableHead>
+              <TableHead className="text-right">
+                <span className="flex items-center justify-end gap-0.5">
+                  Plan
+                  {scenarioHelp("plan")}
+                </span>
+              </TableHead>
+              <TableHead className="text-right">
+                <span className="flex items-center justify-end gap-0.5">
+                  Histórico
+                  {scenarioHelp("historical")}
+                </span>
+              </TableHead>
+              <TableHead className="text-right">
+                <span className="flex items-center justify-end gap-0.5">
+                  Conservador
+                  {scenarioHelp("conservative")}
+                </span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

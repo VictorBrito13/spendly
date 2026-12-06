@@ -51,7 +51,10 @@ import {
   describeRowError,
   isImportNotFound,
 } from "../domain/errors"
-import { loadImportHeaderColumns } from "../domain/csv"
+import {
+  clearImportHeaderColumns,
+  loadImportHeaderColumns,
+} from "../domain/csv"
 import {
   missingMappingSummary,
   missingRequiredMappingFields,
@@ -222,16 +225,22 @@ function ImportDetailPage({ id }: ImportDetailPageProps) {
     ? missingRequiredMappingFields(batch.dataset_kind, batch.mapping)
     : []
   const mappingComplete = missingMapping.length === 0
-  const pendingRows = rows.filter(
-    (row) => canToggleRow(row) && row.include
-  )
-  const newCount = rows.filter((row) => row.status === "new").length
+  const { stats } = detail
+  // Older backends do not send `stats`; fall back to the loaded page so the
+  // page still works while the API is mid-deploy.
+  const pendingCount =
+    stats?.included_rows ??
+    rows.filter((row) => canToggleRow(row) && row.include).length
+  const newCount =
+    stats?.new_rows ?? rows.filter((row) => row.status === "new").length
   const invalidCount =
     batch && batch.status === "confirmed"
       ? batch.rejected_rows
-      : rows.filter((row) => row.status === "invalid").length
-  const rejectedRows = rows.filter((row) => row.status === "rejected")
-  const skippedCount = rows.filter((row) => row.status === "skipped").length
+      : stats?.invalid_rows ??
+        rows.filter((row) => row.status === "invalid").length
+  const rejectedRows = detail.rejectedRows
+  const skippedCount =
+    stats?.skipped_rows ?? rows.filter((row) => row.status === "skipped").length
   const missingImport = detail.status === "error" && isImportNotFound(detail.error)
 
   const runRowPatch = async (
@@ -315,8 +324,10 @@ function ImportDetailPage({ id }: ImportDetailPageProps) {
     setActionError(null)
     try {
       await confirmImport(batch.id)
+      clearImportHeaderColumns(batch.id)
       toast.success("Importación confirmada.")
       setSelectedIds([])
+      setBulkCategory("")
       detail.reload()
     } catch (error) {
       setActionError(describeImportError(error))
@@ -331,6 +342,7 @@ function ImportDetailPage({ id }: ImportDetailPageProps) {
     setActionError(null)
     try {
       await cancelImport(batch.id)
+      clearImportHeaderColumns(batch.id)
       toast.success(IMPORT_COPY.cancelled)
       router.push("/imports")
     } catch (error) {
@@ -352,6 +364,13 @@ function ImportDetailPage({ id }: ImportDetailPageProps) {
           batch
             ? `${batch.filename} · ${DATASET_LABELS[batch.dataset_kind]}`
             : IMPORT_COPY.reviewDescription
+        }
+        actions={
+          readOnly ? (
+            <Button asChild>
+              <Link href="/imports">{IMPORT_COPY.newImport}</Link>
+            </Button>
+          ) : undefined
         }
       />
 
@@ -470,40 +489,35 @@ function ImportDetailPage({ id }: ImportDetailPageProps) {
             />
           ) : null}
 
-          <ImportReviewTable
-            batch={batch}
-            rows={rows}
-            categories={catalogs.categories}
-            readOnly={readOnly}
-            busy={busy || confirming}
-            selectedIds={selectedIds}
-            onSelectedChange={setSelectedIds}
-            onIncludeChange={handleIncludeChange}
-            onCategoryChange={handleCategoryChange}
-          />
-
-          {detail.nextCursor ? (
-            <div>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  void detail.loadMore()
-                }}
-                disabled={detail.loadingMore}
-              >
-                {detail.loadingMore ? "Cargando…" : IMPORT_COPY.loadMore}
-              </Button>
-            </div>
+          {!readOnly ? (
+            <ImportReviewTable
+              batch={batch}
+              rows={rows}
+              categories={catalogs.categories}
+              readOnly={readOnly}
+              busy={busy || confirming}
+              selectedIds={selectedIds}
+              page={detail.page}
+              pageCount={detail.pageCount}
+              pageSize={detail.pageSize}
+              loadingPage={detail.loadingPage}
+              onSelectedChange={setSelectedIds}
+              onIncludeChange={handleIncludeChange}
+              onCategoryChange={handleCategoryChange}
+              onPageChange={(page) => {
+                void detail.goToPage(page)
+              }}
+              onPageSizeChange={detail.setPageSize}
+            />
           ) : null}
 
           {readOnly ? <RejectedRows rows={rejectedRows} /> : null}
 
           {!readOnly ? (
             <ImportConfirmBar
-              pendingCount={pendingRows.length}
+              pendingCount={pendingCount}
               noun={noun}
-              disabled={!mappingComplete || pendingRows.length === 0}
+              disabled={!mappingComplete || pendingCount === 0}
               confirming={confirming}
               onConfirm={() => {
                 void handleConfirm()

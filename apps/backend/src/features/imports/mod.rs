@@ -17,7 +17,7 @@ use application::service::{ImportService, SystemClock, TracingAuditSink};
 
 pub use application::ports::RowQuery;
 pub use application::service::{
-    ConfirmResult, ImportBatchDetail, ImportBatchPage, ImportBatchView, RowPatch,
+    ConfirmResult, ImportBatchDetail, ImportBatchPage, ImportBatchView, ImportRowStats, RowPatch,
     RowPatchOperation, UploadInput,
 };
 pub use domain::{DatasetKind, ImportSourceKind};

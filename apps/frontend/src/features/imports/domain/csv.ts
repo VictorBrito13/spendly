@@ -110,10 +110,18 @@ export function saveImportHeaderColumns(
   }
 }
 
+export function clearImportHeaderColumns(batchId: string) {
+  if (typeof window === "undefined") return
+  try {
+    window.sessionStorage.removeItem(`${HEADER_STORAGE_PREFIX}${batchId}`)
+  } catch {
+    return
+  }
+}
+
 export function loadImportHeaderColumns(
   batchId: string
-): MappingColumn[] | null {
-  if (typeof window === "undefined") return null
+): MappingColumn[] | null {  if (typeof window === "undefined") return null
   try {
     const raw = window.sessionStorage.getItem(`${HEADER_STORAGE_PREFIX}${batchId}`)
     if (!raw) return null
