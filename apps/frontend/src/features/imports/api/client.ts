@@ -1,4 +1,4 @@
-import { ApiError, request } from "@/lib/api-client"
+import { API_BASE, ApiError, request } from "@/lib/api-client"
 import { getAccessToken } from "@/lib/session"
 
 import type {
@@ -60,7 +60,7 @@ async function uploadRequest<T>(
 
   let response: Response
   try {
-    response = await fetch(`/api/v1${path}`, {
+    response = await fetch(`${API_BASE}${path}`, {
       method: "POST",
       headers,
       body: form,

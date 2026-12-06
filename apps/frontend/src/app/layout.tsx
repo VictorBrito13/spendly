@@ -20,6 +20,8 @@ const plex = IBM_Plex_Sans({
 // The app is dynamically rendered so the CSP proxy can inject a per-request nonce.
 export const instant = false
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 export const metadata: Metadata = {
   title: {
     default: "Spendly",
@@ -28,7 +30,7 @@ export const metadata: Metadata = {
   description:
     "Personal finance app: record, understand and project your money.",
   applicationName: "Spendly",
-  manifest: "/manifest.webmanifest",
+  manifest: `${basePath}/manifest.webmanifest`,
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
@@ -36,10 +38,10 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: `${basePath}/icons/icon-192.png`, sizes: "192x192", type: "image/png" },
+      { url: `${basePath}/icons/icon-512.png`, sizes: "512x512", type: "image/png" },
     ],
-    apple: [{ url: "/icons/apple-icon.png", sizes: "180x180" }],
+    apple: [{ url: `${basePath}/icons/apple-icon.png`, sizes: "180x180" }],
   },
   formatDetection: {
     telephone: false,

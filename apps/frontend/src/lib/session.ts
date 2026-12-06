@@ -6,8 +6,8 @@
  *   drops it and the refresh cookie is used to mint a new one.
  * - The CSRF token is not a secret; it is the readable half of the
  *   double-submit check. It is kept in sessionStorage because the backend
- *   scopes its cookie to `/api/v1/auth`, so `document.cookie` cannot read it
- *   from other routes.
+ *   scopes its cookie to `/api/v1/auth` (publicly `/pro-1-api/v1/auth`), so
+ *   `document.cookie` cannot read it from other routes.
  */
 const CSRF_STORAGE_KEY = "spendly.csrf"
 

@@ -45,6 +45,9 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    // The base-path root itself ("/" in dev, "/pro-1" in production). Next
+    // prefixes middleware matchers with basePath, so this covers `/pro-1`.
+    { source: "/" },
     {
       source:
         "/((?!api|_next/static|_next/image|favicon.ico|icons/|sw.js|manifest.webmanifest|offline.html).*)",

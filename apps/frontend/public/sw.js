@@ -1,15 +1,21 @@
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const STATIC_CACHE = `spendly-static-${CACHE_VERSION}`;
 const PAGES_CACHE = `spendly-pages-${CACHE_VERSION}`;
 
+// "" when hosted at the domain root, "/pro-1" under a path prefix.
+const SCOPE = new URL(self.registration.scope).pathname.replace(/\/$/, "");
+const ROOT = SCOPE || "/";
+const APP_BASE = `${SCOPE}/`;
+const API_BASE = `${SCOPE}-api/`;
+
 const PRECACHE_URLS = [
-  "/",
-  "/offline.html",
-  "/manifest.webmanifest",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "/icons/icon-maskable-512.png",
-  "/icons/apple-icon.png",
+  ROOT,
+  `${APP_BASE}offline.html`,
+  `${APP_BASE}manifest.webmanifest`,
+  `${APP_BASE}icons/icon-192.png`,
+  `${APP_BASE}icons/icon-512.png`,
+  `${APP_BASE}icons/icon-maskable-512.png`,
+  `${APP_BASE}icons/apple-icon.png`,
 ];
 
 self.addEventListener("install", (event) => {
@@ -55,7 +61,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Never intercept or cache API traffic (auth cookies, tokens, user data).
-  if (url.pathname.startsWith("/api/")) {
+  if (url.pathname.startsWith(API_BASE) || url.pathname.startsWith("/api/")) {
     return;
   }
 
@@ -65,7 +71,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (
-    url.pathname.startsWith("/_next/static/") ||
+    url.pathname.startsWith(`${APP_BASE}_next/static/`) ||
     /\.(?:css|js|png|jpg|jpeg|svg|webp|avif|ico|woff2?)$/.test(url.pathname)
   ) {
     event.respondWith(cacheFirst(request));
@@ -89,7 +95,7 @@ async function networkFirst(request) {
     if (cached) {
       return cached;
     }
-    const offline = await caches.match("/offline.html");
+    const offline = await caches.match(`${APP_BASE}offline.html`);
     return offline || Response.error();
   }
 }

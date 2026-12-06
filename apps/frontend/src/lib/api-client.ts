@@ -1,6 +1,8 @@
 import { getAccessToken, getCsrfToken } from "./session"
 
-const API_BASE = "/api/v1"
+// `/api/v1` in development (Next rewrite) and `/pro-1-api/v1` in production
+// (nginx maps the prefix to the backend's `/api/`). Inlined at build time.
+export const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/api/v1"
 
 export class ApiError extends Error {
   readonly status: number

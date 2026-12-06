@@ -16,8 +16,9 @@ export function PwaRegister() {
       return;
     }
 
+    const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
     const register = () => {
-      navigator.serviceWorker.register("/sw.js").catch((error) => {
+      navigator.serviceWorker.register(`${basePath}/sw.js`).catch((error) => {
         console.error("Service worker registration failed:", error);
       });
     };

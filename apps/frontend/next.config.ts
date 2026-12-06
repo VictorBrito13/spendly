@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Hosted under /pro-1 in production (single-domain path-prefix routing).
+  // Empty in development so the app stays at the root.
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? "",
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
