@@ -90,6 +90,19 @@ function BottomTabBar() {
                 </span>
                 {group.items.map((item) => {
                   const Icon = item.icon
+                  if (item.disabled) {
+                    return (
+                      <span
+                        key={item.href}
+                        aria-disabled="true"
+                        title="Próximamente"
+                        className="flex h-tap cursor-not-allowed items-center gap-3 rounded-lg px-2 text-sm text-muted-foreground/40"
+                      >
+                        <Icon aria-hidden="true" className="size-4" />
+                        {item.label}
+                      </span>
+                    )
+                  }
                   return (
                     <Link
                       key={item.href}

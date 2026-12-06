@@ -17,19 +17,40 @@ import {
 
 function SidebarLink({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = item.icon
+  const className = cn(
+    "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors",
+    item.disabled
+      ? "cursor-not-allowed text-sidebar-foreground/40"
+      : active
+        ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+        : "text-sidebar-foreground hover:bg-sidebar-accent/60"
+  )
+  const content = (
+    <>
+      <Icon aria-hidden="true" className="size-4 shrink-0" />
+      <span className="truncate">{item.label}</span>
+    </>
+  )
+
+  if (item.disabled) {
+    return (
+      <span
+        aria-disabled="true"
+        title="Próximamente"
+        className={className}
+      >
+        {content}
+      </span>
+    )
+  }
+
   return (
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={cn(
-        "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors",
-        active
-          ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-          : "text-sidebar-foreground hover:bg-sidebar-accent/60"
-      )}
+      className={className}
     >
-      <Icon aria-hidden="true" className="size-4 shrink-0" />
-      <span className="truncate">{item.label}</span>
+      {content}
     </Link>
   )
 }
@@ -58,7 +79,7 @@ function AppSidebar() {
               <SidebarLink
                 key={item.href}
                 item={item}
-                active={isActivePath(pathname, item.href)}
+                active={!item.disabled && isActivePath(pathname, item.href)}
               />
             ))}
           </div>
@@ -73,7 +94,7 @@ function AppSidebar() {
               <SidebarLink
                 key={item.href}
                 item={item}
-                active={isActivePath(pathname, item.href)}
+                active={!item.disabled && isActivePath(pathname, item.href)}
               />
             ))}
           </div>
