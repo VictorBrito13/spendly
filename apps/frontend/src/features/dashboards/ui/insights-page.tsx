@@ -3,10 +3,14 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ChartColumn, Wallet } from "lucide-react"
+import { ChartColumn, Info, Wallet } from "lucide-react"
 
 import { EmptyState, ErrorState, PageHeader } from "@/components/molecules"
-import { Alert, AlertDescription } from "@/components/ui/alert"
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -178,6 +182,16 @@ function KpisTab({
       <p className="text-sm text-muted-foreground">
         Cada indicador incluye su definición y el periodo que usa.
       </p>
+      <Alert>
+        <Info aria-hidden="true" />
+        <AlertTitle>Tipo de cambio de comisiones</AlertTitle>
+        <AlertDescription>
+          Las comisiones en USD se convierten con el tipo de cambio USD/MXN
+          más reciente disponible. Si el periodo no tiene una cotización
+          exacta, se usa la última conocida, así que ese indicador puede ser
+          una estimación.
+        </AlertDescription>
+      </Alert>
       <KpiGrid kpis={kpis.data} />
     </div>
   )
