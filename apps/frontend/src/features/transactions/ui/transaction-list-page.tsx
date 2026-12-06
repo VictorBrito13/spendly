@@ -44,6 +44,50 @@ function cleanFilters(filters: TransactionFilters): TransactionFilters {
   }
 }
 
+function PaginationBar({
+  page,
+  pageCount,
+  total,
+  onPageChange,
+}: {
+  page: number
+  pageCount: number
+  total: number
+  onPageChange: (page: number) => void
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-sm text-muted-foreground">
+        {total}{" "}
+        {total === 1
+          ? TRANSACTION_COPY.totalOne
+          : TRANSACTION_COPY.totalMany}{" "}
+        · {TRANSACTION_COPY.page} {page} {TRANSACTION_COPY.of} {pageCount}
+      </p>
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={page <= 1}
+          onClick={() => onPageChange(page - 1)}
+        >
+          {TRANSACTION_COPY.previous}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={page >= pageCount}
+          onClick={() => onPageChange(page + 1)}
+        >
+          {TRANSACTION_COPY.next}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 function TransactionListPage({
   initialFilters = {},
   initialPage = 1,
@@ -177,38 +221,24 @@ function TransactionListPage({
         </Alert>
       ) : null}
 
+      {status === "success" && total > 0 ? (
+        <PaginationBar
+          page={page}
+          pageCount={pageCount}
+          total={total}
+          onPageChange={goToPage}
+        />
+      ) : null}
+
       {content}
 
       {status === "success" && total > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-muted-foreground">
-            {total}{" "}
-            {total === 1
-              ? TRANSACTION_COPY.totalOne
-              : TRANSACTION_COPY.totalMany}{" "}
-            · {TRANSACTION_COPY.page} {page} {TRANSACTION_COPY.of} {pageCount}
-          </p>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => goToPage(page - 1)}
-            >
-              {TRANSACTION_COPY.previous}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={page >= pageCount}
-              onClick={() => goToPage(page + 1)}
-            >
-              {TRANSACTION_COPY.next}
-            </Button>
-          </div>
-        </div>
+        <PaginationBar
+          page={page}
+          pageCount={pageCount}
+          total={total}
+          onPageChange={goToPage}
+        />
       ) : null}
     </div>
   )

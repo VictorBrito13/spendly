@@ -25,6 +25,18 @@ import type { ForecastParamsRequest } from "../api/types"
 
 type FieldName = keyof ForecastParamsFormValues
 
+function sanitizeNumeric(value: string, allowNegative: boolean): string {
+  const cleaned = value.replace(/[^0-9.-]/g, "")
+  const negative = allowNegative && cleaned.startsWith("-")
+  const unsigned = cleaned.replace(/-/g, "")
+  const dot = unsigned.indexOf(".")
+  const normalized =
+    dot === -1
+      ? unsigned
+      : `${unsigned.slice(0, dot)}.${unsigned.slice(dot + 1).replace(/\./g, "")}`
+  return `${negative ? "-" : ""}${normalized}`
+}
+
 type ParameterFieldProps = {
   id: string
   label: string
@@ -53,6 +65,7 @@ function ParameterField({
   onChange,
 }: ParameterFieldProps) {
   const sliderValue = Number(value)
+  const allowNegative = typeof min === "number" && min < 0
   return (
     <Field data-invalid={error ? "true" : undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -63,7 +76,9 @@ function ParameterField({
           value={value}
           aria-invalid={error ? true : undefined}
           className="tabular-nums"
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) =>
+            onChange(sanitizeNumeric(event.target.value, allowNegative))
+          }
         />
         <span className="min-w-6 text-sm text-muted-foreground">{suffix}</span>
       </div>
@@ -185,6 +200,10 @@ function ForecastParamsForm({ params, onSave }: ForecastParamsFormProps) {
         error={errors.annualYieldStablesPct}
         onChange={(value) => update("annualYieldStablesPct", value)}
       />
+      <p className="text-xs text-muted-foreground">
+        Restablecer vuelve a los últimos valores guardados. Histórico y
+        Conservador se calculan con tu ahorro real.
+      </p>
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" disabled={saving}>
           {saving ? "Guardando…" : "Guardar parámetros"}

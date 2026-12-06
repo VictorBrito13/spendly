@@ -33,6 +33,7 @@ function PasswordForm() {
   })
 
   const [formError, setFormError] = React.useState<FormAlertState | null>(null)
+  const [showPassword, setShowPassword] = React.useState(false)
 
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null)
@@ -81,6 +82,8 @@ function PasswordForm() {
         autoComplete="current-password"
         error={errors.currentPassword?.message}
         disabled={pending}
+        visible={showPassword}
+        onVisibilityChange={setShowPassword}
         {...form.register("currentPassword")}
       />
 
@@ -90,6 +93,8 @@ function PasswordForm() {
         error={errors.newPassword?.message}
         hint={`Mínimo ${PASSWORD_MIN_LENGTH} caracteres.`}
         disabled={pending}
+        visible={showPassword}
+        onVisibilityChange={setShowPassword}
         {...form.register("newPassword")}
       />
 
@@ -98,6 +103,8 @@ function PasswordForm() {
         autoComplete="new-password"
         error={errors.repeat?.message}
         disabled={pending}
+        visible={showPassword}
+        onVisibilityChange={setShowPassword}
         {...form.register("repeat")}
       />
 

@@ -14,7 +14,7 @@ function FormActions({ children, sticky = true, className }: FormActionsProps) {
       className={cn(
         "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
         sticky &&
-          "sticky bottom-0 z-(--z-sticky) border-t border-border bg-card/95 p-4 backdrop-blur supports-[backdrop-filter]:bg-card/80",
+          "sticky bottom-0 z-(--z-sticky) rounded-xl border border-border bg-card/95 p-4 backdrop-blur supports-[backdrop-filter]:bg-card/80",
         className
       )}
     >

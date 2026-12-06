@@ -54,7 +54,7 @@ export const FORMULAS: Record<FormulaKey, string> = {
   F23: "Promedio de ahorro de los últimos 12 meses completos por (1 − recorte conservador).",
   F24: "Ahorro mensual del escenario multiplicado por el número de meses.",
   F25: "Patrimonio base más el ahorro acumulado del escenario más el crecimiento anual prorrateado por mes.",
-  F26: "Comisiones pagadas en operaciones, convertidas a MXN al tipo de cambio de cada operación. No forman parte de la PNL.",
+  F26: "Comisiones pagadas en operaciones, convertidas a MXN al tipo de cambio de cada operación. Si no hay cotización para la fecha, se usa la más reciente disponible, por lo que el monto puede ser una estimación. No forman parte de la PNL.",
 }
 
 export function formulaText(key: string): string {

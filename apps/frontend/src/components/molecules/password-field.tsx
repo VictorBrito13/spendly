@@ -21,6 +21,8 @@ type PasswordFieldProps = Omit<React.ComponentProps<"input">, "type"> & {
   hint?: React.ReactNode
   error?: React.ReactNode
   containerClassName?: string
+  visible?: boolean
+  onVisibilityChange?: (visible: boolean) => void
 }
 
 function PasswordField({
@@ -30,11 +32,23 @@ function PasswordField({
   id,
   className,
   containerClassName,
+  visible: visibleProp,
+  onVisibilityChange,
   ...props
 }: PasswordFieldProps) {
   const generatedId = React.useId()
   const fieldId = id ?? generatedId
-  const [visible, setVisible] = React.useState(false)
+  const [internalVisible, setInternalVisible] = React.useState(false)
+  const visible = visibleProp ?? internalVisible
+
+  const toggleVisible = () => {
+    const next = !visible
+    if (onVisibilityChange) {
+      onVisibilityChange(next)
+    } else {
+      setInternalVisible(next)
+    }
+  }
 
   return (
     <Field
@@ -56,7 +70,7 @@ function PasswordField({
           variant="ghost"
           aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
           aria-pressed={visible}
-          onClick={() => setVisible((value) => !value)}
+          onClick={toggleVisible}
         >
           {visible ? <EyeOff /> : <Eye />}
         </InputGroupButton>

@@ -1,10 +1,13 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { ArrowLeft } from "lucide-react"
 import { toast } from "sonner"
 
 import { PageHeader } from "@/components/molecules"
+import { Button } from "@/components/ui/button"
 
 import { createTransaction } from "../api/client"
 import { toCreateInput } from "../api/payloads"
@@ -41,6 +44,14 @@ function TransactionNewPage({ initialType }: TransactionNewPageProps) {
       <PageHeader
         title={TRANSACTION_COPY.newTitle}
         description={TRANSACTION_COPY.newDescription}
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/transactions">
+              <ArrowLeft aria-hidden="true" />
+              {TRANSACTION_COPY.back}
+            </Link>
+          </Button>
+        }
       />
       <TransactionForm
         mode="create"

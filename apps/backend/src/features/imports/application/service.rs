@@ -44,10 +44,38 @@ pub struct ImportBatchPage {
     pub next_cursor: Option<Uuid>,
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct ImportRowStats {
+    pub new_rows: u32,
+    pub invalid_rows: u32,
+    pub included_rows: u32,
+    pub skipped_rows: u32,
+}
+
+impl ImportRowStats {
+    fn from_rows(rows: &[ImportRow]) -> Self {
+        let count = |predicate: fn(&ImportRow) -> bool| {
+            u32::try_from(rows.iter().filter(|row| predicate(row)).count()).unwrap_or(u32::MAX)
+        };
+        Self {
+            new_rows: count(|row| row.status == ImportRowStatus::New),
+            invalid_rows: count(|row| row.status == ImportRowStatus::Invalid),
+            included_rows: count(|row| {
+                matches!(
+                    row.status,
+                    ImportRowStatus::New | ImportRowStatus::Duplicate
+                ) && row.include
+            }),
+            skipped_rows: count(|row| row.status == ImportRowStatus::Skipped),
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct ImportBatchDetail {
     pub batch: ImportBatch,
     pub rows: Vec<ImportRow>,
+    pub stats: ImportRowStats,
     pub next_cursor: Option<u32>,
 }
 
@@ -312,6 +340,7 @@ impl ImportService {
             .await?
             .ok_or(ImportError::NotFound)?;
         let mut rows = self.repository.find_rows(owner_id, batch_id).await?;
+        let stats = ImportRowStats::from_rows(&rows);
         if let Some(status) = query.status {
             rows.retain(|row| row.status == status);
         }
@@ -333,6 +362,7 @@ impl ImportService {
         Ok(ImportBatchDetail {
             batch,
             rows,
+            stats,
             next_cursor,
         })
     }

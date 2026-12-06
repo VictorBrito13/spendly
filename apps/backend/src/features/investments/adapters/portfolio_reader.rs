@@ -155,9 +155,40 @@ impl PortfolioReader for InvestmentsPortfolioReader {
         .await
         .map_err(|error| PortfolioReaderError::Internal(error.to_string()))?;
 
-        let rate = row
-            .rate
-            .ok_or_else(|| PortfolioReaderError::Unavailable("usd_mxn_rate_missing".to_string()))?;
+        let rate = match row.rate {
+            Some(rate) => rate,
+            None => {
+                // The requested window may predate the first stored USD quote
+                // (e.g. the last complete month before a refresh). Fall back to
+                // the most recent known rate so the dashboard stays available.
+                let latest = sqlx::query!(
+                    r#"
+                    select ps.price_mxn as `rate?: Decimal`
+                    from price_snapshots ps
+                    join assets a on a.id = ps.asset_id
+                    where a.symbol = 'USD'
+                      and ps.price_mxn is not null
+                    order by ps.date desc, (ps.provider = 'manual') desc, ps.created_at desc
+                    limit 1
+                    "#,
+                )
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(|error| PortfolioReaderError::Internal(error.to_string()))?;
+
+                match latest.and_then(|row| row.rate) {
+                    Some(rate) => rate,
+                    None if row.fees_usd.is_zero() => {
+                        return Ok(Money::zero(Currency::Mxn));
+                    }
+                    None => {
+                        return Err(PortfolioReaderError::Unavailable(
+                            "usd_mxn_rate_missing".to_string(),
+                        ));
+                    }
+                }
+            }
+        };
         let fees_mxn = row.fees_usd.checked_mul(rate).ok_or_else(|| {
             PortfolioReaderError::Internal("fees conversion overflow".to_string())
         })?;
