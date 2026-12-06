@@ -23,6 +23,7 @@ export type NavItem = {
   href: string
   icon: LucideIcon
   adminOnly?: boolean
+  disabled?: boolean
 }
 
 export type NavGroup = {
@@ -43,10 +44,15 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Planear",
     items: [
-      { label: "Presupuestos", href: "/budgets", icon: Wallet },
-      { label: "Metas", href: "/goals", icon: Target },
-      { label: "Recurrentes", href: "/recurring", icon: Repeat },
-      { label: "Comparativa", href: "/comparison", icon: ArrowLeftRight },
+      { label: "Presupuestos", href: "/budgets", icon: Wallet, disabled: true },
+      { label: "Metas", href: "/goals", icon: Target, disabled: true },
+      { label: "Recurrentes", href: "/recurring", icon: Repeat, disabled: true },
+      {
+        label: "Comparativa",
+        href: "/comparison",
+        icon: ArrowLeftRight,
+        disabled: true,
+      },
     ],
   },
   {
