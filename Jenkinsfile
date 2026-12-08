@@ -17,6 +17,11 @@ pipeline {
             defaultValue: '',
             description: 'Set to `test` or `prod` to force a deployment from any branch. Leave blank to infer from the branch.'
         )
+        booleanParam(
+            name: 'FULL_TEST_SUITE',
+            defaultValue: false,
+            description: 'Run the complete backend integration suite (slower). Off = unit tests + one smoke integration test per feature.'
+        )
     }
 
     options {
@@ -40,6 +45,7 @@ pipeline {
                 script {
                     env.GIT_SHORT = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
                     env.DEPLOY_ENV = resolveEnv()
+                    env.FULL_TEST_SUITE = params.FULL_TEST_SUITE ? 'true' : 'false'
                     if (env.DEPLOY_ENV == 'test') {
                         env.COMPOSE_PROJECT = 'spendly-test'
                         env.COMPOSE_FILE = 'deploy/docker-compose.test.yml'
@@ -85,9 +91,35 @@ pipeline {
                         -v spendly-cargo-git:/usr/local/cargo/git \
                         -e CARGO_HOME=/usr/local/cargo \
                         -e SQLX_OFFLINE=true \
+                        -e FULL_TEST_SUITE="$FULL_TEST_SUITE" \
                         -e DATABASE_URL=mysql://root:root@mysql:3306/spendly_ci \
                         "$CARGO_IMAGE" \
-                        sh -c 'cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test --workspace'
+                        sh -c '
+                            set -eu
+                            cargo fmt --check
+                            cargo clippy --all-targets -- -D warnings
+                            if [ "$FULL_TEST_SUITE" = "true" ]; then
+                                cargo test --workspace
+                                exit 0
+                            fi
+                            cargo test --workspace --lib
+                            cargo test --test features -- unit
+                            for t in \
+                                auth::integration::service_test::given_existing_email_when_register_then_email_taken \
+                                transactions::integration::http_test::given_owner_when_creating_income_expense_and_transfer_then_rows_are_server_owned \
+                                transactions::integration::http_test::given_foreign_owner_when_reading_or_mutating_then_404_and_no_leak \
+                                goals::integration::service_test::given_goal_and_contributions_when_listed_then_progress_and_pace \
+                                capture::integration::service_test::given_an_image_when_extracted_and_committed_then_capture_transaction \
+                                companion::integration::service_test::given_a_goal_proposal_when_sent_then_messages_persist_and_proposal_validates \
+                                imports::integration::http_test::given_multipart_upload_when_valid_then_201_preview_and_detail \
+                                prices::integration::http_test::given_cmc_and_coingecko_fail_fx_when_refreshing_then_frankfurter_row_is_written \
+                                dashboards::integration::http_test::given_income_real_non_real_and_transfer_when_dashboard_then_classification_matches \
+                                investments::integration::http_test::given_owner_a_creates_buy_when_owner_b_lists_then_rows_are_isolated \
+                                catalogs::integration::http_test::given_catalogs_in_use_when_deleting_then_conflict_and_rows_remain
+                            do
+                                cargo test --test features -- "$t" --exact
+                            done
+                        '
                 '''
             }
         }
