@@ -8,8 +8,9 @@ use super::ports::{
     TransactionRepository,
 };
 use crate::features::transactions::domain::{
-    ImportTransactionInput, NewTransaction, Transaction, TransactionChanges, TransactionError,
-    TransactionSource, TransactionStatus, normalize_external_id, normalize_note,
+    CaptureTransactionInput, ImportTransactionInput, NewTransaction, Transaction,
+    TransactionChanges, TransactionError, TransactionSource, TransactionStatus,
+    normalize_external_id, normalize_note,
 };
 use crate::shared::request_id;
 
@@ -76,6 +77,32 @@ impl TransactionService {
             custodian_to_id: input.custodian_to_id,
             source: TransactionSource::Import,
             external_id: normalize_external_id(input.external_id)?,
+            status: TransactionStatus::Confirmed,
+            created_at: now,
+            updated_at: now,
+            deleted_at: None,
+        };
+        self.persist_new(&transaction).await
+    }
+
+    pub async fn create_from_capture(
+        &self,
+        owner_id: Uuid,
+        input: CaptureTransactionInput,
+    ) -> Result<Transaction, TransactionError> {
+        let now = self.clock.now();
+        let transaction = Transaction {
+            id: Uuid::new_v4(),
+            owner_id,
+            date: input.date,
+            transaction_type: input.transaction_type,
+            money: input.money,
+            category_id: input.category_id,
+            note: normalize_note(input.note)?,
+            custodian_id: input.custodian_id,
+            custodian_to_id: input.custodian_to_id,
+            source: TransactionSource::Capture,
+            external_id: None,
             status: TransactionStatus::Confirmed,
             created_at: now,
             updated_at: now,

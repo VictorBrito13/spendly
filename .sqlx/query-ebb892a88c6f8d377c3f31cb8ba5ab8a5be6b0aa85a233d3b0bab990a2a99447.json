@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO goals\n               (id, owner_id, name, target_amount, target_date, note, status,\n                created_at, updated_at, deleted_at)\n               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 9
+    },
+    "nullable": []
+  },
+  "hash": "ebb892a88c6f8d377c3f31cb8ba5ab8a5be6b0aa85a233d3b0bab990a2a99447"
+}
