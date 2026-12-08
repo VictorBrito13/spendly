@@ -14,7 +14,7 @@ whiteboard) and the actual `ec2-54-159-99-78` environment inspected on
 - **Jenkins is a host systemd service** on `:8080` (not a container), with
   credential `GIT_TOKEN` and the existing `pmng` job pattern.
 - **MySQL** is run per app (the practice containers use `mysql:8.0`); other
-  projects keep their own databases (cafe-nube uses PostgreSQL).
+  projects keep their own databases (cafe-nube uses `mysql:8.4`).
 - Reachable ports: **22, 80, 443, 8080 (Jenkins), 3306 (MySQL)**.
 - Hardware: ~1.9 GiB RAM, no swap (add 2 GiB swap before heavy builds).
 
@@ -63,7 +63,7 @@ https://victorbrito.duckdns.org
 2. **One hostname + path prefixes** per the whiteboard: pro-1 = Spendly,
    pro-2 = MiMandado, pro-3 = cafe-nube.
 3. **MySQL 8.0** for Spendly, schema `spendly`, created on `spendly-net`; other
-   projects keep their own DB engines.
+   projects keep their own DB engines (cafe-nube now runs its own `mysql:8.4`).
 4. **Two pipelines for Spendly:** `test` = CI only; `prod` = CI + deploy.
 5. **No app port exposure to the internet** (security group); host ports exist
    only for the edge's `host.docker.internal` hop.
