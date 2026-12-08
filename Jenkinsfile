@@ -1,12 +1,13 @@
 // Spendly pipelines for the shared EC2 Jenkins (host service).
 //
 // Two Pipeline jobs use this file (same pattern as the existing `pmng` job):
-//   - spendly-test : branch `*/test` -> CI only (fmt, clippy, tests, next build).
-//   - spendly-prod : branch `*/prod` -> CI + docker compose build/deploy.
+//   - spendly-test : branch `*/test` -> CI + deploy of the test environment.
+//   - spendly-prod : branch `*/prod` -> CI + deploy of production.
 //
 // CI runs in containers (the host Jenkins has no Rust/Node toolchains).
-// The prod environment is a Jenkins *Secret file* credential named
-// `spendly-prod-env` (fileName `.env`), passed to compose with --env-file.
+// Each environment is a Jenkins *Secret file* credential named
+// `spendly-<env>-env` (fileName `.env`), passed to compose with --env-file.
+// Test is served under /test/pro-1 (+ /test/pro-1-api); prod under /pro-1.
 pipeline {
     agent any
 
@@ -14,7 +15,7 @@ pipeline {
         string(
             name: 'DEPLOY_ENV_OVERRIDE',
             defaultValue: '',
-            description: 'Set to `prod` to force a deployment from any branch. Leave blank to infer from the branch.'
+            description: 'Set to `test` or `prod` to force a deployment from any branch. Leave blank to infer from the branch.'
         )
     }
 
@@ -30,8 +31,6 @@ pipeline {
         CI_NETWORK = "spendly-ci-${BUILD_NUMBER}"
         CARGO_IMAGE = 'rust:1.99-bookworm'
         NODE_IMAGE = 'node:24-bookworm-slim'
-        COMPOSE_PROJECT = 'spendly'
-        COMPOSE_FILE = 'deploy/docker-compose.prod.yml'
     }
 
     stages {
@@ -41,6 +40,19 @@ pipeline {
                 script {
                     env.GIT_SHORT = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
                     env.DEPLOY_ENV = resolveEnv()
+                    if (env.DEPLOY_ENV == 'test') {
+                        env.COMPOSE_PROJECT = 'spendly-test'
+                        env.COMPOSE_FILE = 'deploy/docker-compose.test.yml'
+                        env.HOST_API_PORT = '8084'
+                        env.HOST_WEB_PORT = '3004'
+                        env.BASE_PATH = '/test/pro-1'
+                    } else if (env.DEPLOY_ENV == 'prod') {
+                        env.COMPOSE_PROJECT = 'spendly-prod'
+                        env.COMPOSE_FILE = 'deploy/docker-compose.prod.yml'
+                        env.HOST_API_PORT = '8081'
+                        env.HOST_WEB_PORT = '3001'
+                        env.BASE_PATH = '/pro-1'
+                    }
                     echo "Commit ${env.GIT_SHORT} | deploy env: ${env.DEPLOY_ENV}"
                 }
             }
@@ -109,10 +121,10 @@ pipeline {
             }
         }
 
-        stage('Deploy prod') {
-            when { expression { env.DEPLOY_ENV == 'prod' } }
+        stage('Deploy') {
+            when { expression { env.DEPLOY_ENV == 'prod' || env.DEPLOY_ENV == 'test' } }
             steps {
-                withCredentials([file(credentialsId: 'spendly-prod-env', variable: 'ENV_FILE')]) {
+                withCredentials([file(credentialsId: "spendly-${env.DEPLOY_ENV}-env", variable: 'ENV_FILE')]) {
                     sh '''
                         set -eu
                         docker compose -p "$COMPOSE_PROJECT" -f "$COMPOSE_FILE" --env-file "$ENV_FILE" down --remove-orphans || true
@@ -123,8 +135,8 @@ pipeline {
                     sh '''
                         set +e
                         for i in $(seq 1 45); do
-                            curl -fsS http://127.0.0.1:8081/health/db >/dev/null 2>&1 \
-                              && curl -fsS http://127.0.0.1:3001/pro-1/manifest.webmanifest >/dev/null 2>&1 \
+                            curl -fsS "http://127.0.0.1:$HOST_API_PORT/health/db" >/dev/null 2>&1 \
+                              && curl -fsS "http://127.0.0.1:$HOST_WEB_PORT$BASE_PATH/manifest.webmanifest" >/dev/null 2>&1 \
                               && exit 0
                             sleep 2
                         done
@@ -149,10 +161,12 @@ pipeline {
 
 def resolveEnv() {
     def override = ((params.DEPLOY_ENV_OVERRIDE ?: env.DEPLOY_ENV_OVERRIDE) ?: '').trim()
-    if (override == 'prod') {
-        return 'prod'
+    if (override in ['test', 'prod']) {
+        return override
     }
     def branch = env.BRANCH_NAME ?: (env.GIT_BRANCH ?: '')
     branch = branch.replaceFirst('^origin/', '')
-    return branch == 'prod' ? 'prod' : 'none'
+    if (branch == 'prod') { return 'prod' }
+    if (branch == 'test') { return 'test' }
+    return 'none'
 }
