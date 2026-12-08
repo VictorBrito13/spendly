@@ -40,6 +40,7 @@ pub enum TransactionSource {
     Bitso,
     Onchain,
     Import,
+    Capture,
 }
 
 impl TransactionSource {
@@ -50,6 +51,7 @@ impl TransactionSource {
             Self::Bitso => "bitso",
             Self::Onchain => "onchain",
             Self::Import => "import",
+            Self::Capture => "capture",
         }
     }
 
@@ -60,6 +62,7 @@ impl TransactionSource {
             "bitso" => Some(Self::Bitso),
             "onchain" => Some(Self::Onchain),
             "import" => Some(Self::Import),
+            "capture" => Some(Self::Capture),
             _ => None,
         }
     }
@@ -112,8 +115,16 @@ impl Transaction {
         self.transaction_type == TransactionType::Transfer
     }
 
+    /// Rows created by imports or provider sync are locked against edits of
+    /// their identity/values. `capture` rows are user-confirmed and stay editable.
     pub fn is_imported(&self) -> bool {
-        self.source != TransactionSource::Manual
+        matches!(
+            self.source,
+            TransactionSource::MercadoPago
+                | TransactionSource::Bitso
+                | TransactionSource::Onchain
+                | TransactionSource::Import
+        )
     }
 
     pub fn counts_as_income(&self) -> bool {
@@ -207,6 +218,19 @@ pub struct ImportTransactionInput {
     pub custodian_id: Option<Uuid>,
     pub custodian_to_id: Option<Uuid>,
     pub external_id: Option<String>,
+}
+
+/// Input for transactions confirmed from a capture extraction. Unlike imports,
+/// capture rows keep `source = capture`, have no `external_id`, and stay editable.
+#[derive(Debug, Clone)]
+pub struct CaptureTransactionInput {
+    pub date: NaiveDate,
+    pub transaction_type: TransactionType,
+    pub money: Money,
+    pub category_id: Option<Uuid>,
+    pub note: Option<String>,
+    pub custodian_id: Option<Uuid>,
+    pub custodian_to_id: Option<Uuid>,
 }
 
 #[derive(Debug, Clone, Default)]

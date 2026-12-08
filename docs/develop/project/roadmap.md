@@ -1,6 +1,6 @@
 # Spendly — Development Roadmap
 
-Status: **v1 implemented — Phase 1 complete** (2026-12-05)
+Status: **v1 implemented — Phase 1 complete** (2026-12-05); V2 and V3 in progress (2026-12-07)
 This is the source of truth for **what we build and in which order**. Each module
 gets one plan under `docs/develop/project/plans/` before any code is written.
 
@@ -75,18 +75,26 @@ Goal: stop typing what can be read; keep the sheet-like reconciliation.
 
 | Module | What | UCs | Depends on | Plan | Status |
 | --- | --- | --- | --- | --- | --- |
-| m2.1 | **Mercado Pago integration** (read-only) | UC-10 | m1.3 | `08-integration-mercadopago.md` | planned |
-| m2.2 | **Bitso integration** (read-only keys, HMAC) | UC-11 | m1.3 | `09-integration-bitso.md` | planned |
-| m2.3 | **On-chain wallets** (public addresses per network) | UC-12 | m1.3 | `10-integration-wallets.md` | planned |
-| m2.4 | **Sync engine**: manual + scheduled jobs, run logs, pending-category approval | UC-13, UC-14 | m2.1–m2.3 | `11-sync-engine.md` | planned |
-| m2.5 | **Duplicates & internal transfers** detection | UC-15 | m2.4 | `11-sync-engine.md` (same plan) | planned |
-| m2.6 | **Reconciliation flow**: calculated vs real balances, explicit adjustments | UC-25 | m2.4 | `12-reconciliation.md` | planned |
-| m2.7 | **Price history backfill** (paid tier) + provider hardening | UC-44 | m1.5 | `13-prices-automation.md` | planned |
+| m2.1 | **Mercado Pago integration** (read-only) | UC-10 | m1.3 | `09-integration-mercadopago.md` | in-progress |
+| m2.2 | **Bitso integration** (read-only keys, HMAC) | UC-11 | m1.3 | `10-integration-bitso.md` | in-progress |
+| m2.3 | **On-chain wallets** (public addresses per network) | UC-12 | m1.3 | `11-integration-onchain.md` | in-progress |
+| m2.4 | **Sync engine**: manual + scheduled jobs, run logs, pending-category approval | UC-13, UC-14 | m2.1–m2.3 | `08-sync-foundation.md` + `12-sync-completion.md` | in-progress |
+| m2.5 | **Duplicates & internal transfers** detection | UC-15 | m2.4 | `12-sync-completion.md` | planned |
+| m2.6 | **Reconciliation flow**: calculated vs real balances, explicit adjustments | UC-25 | m2.4 | — (not planned) | planned |
+| m2.7 | **Price history backfill** (paid tier) + provider hardening | UC-44 | m1.5 | — (not planned) | planned |
 | m2.8 | **Recurring expenses & subscriptions** | UC-07 | m1.3 | `14-recurring.md` | planned |
 | m2.9 | **Net-worth projection + emergency fund** | UC-33, UC-34 | m1.6 | `15-forecast-advanced.md` | planned |
 | m2.10 | **Exports & encrypted backup** | UC-42 | m1.3 | `16-exports.md` | planned |
-| m2.11 | **Secret management** (API keys encrypted at rest, never shown again) | UC-41 | m2.1–m2.3 | `17-secrets.md` | planned |
+| m2.11 | **Secret management** (API keys encrypted at rest, never shown again) | UC-41 | m2.1–m2.3 | `08-sync-foundation.md` | in-progress |
 | m2.12 | **PWA offline queue + notifications** | UC-43 | m1.3 | `18-pwa-offline.md` | planned |
+
+Notes:
+- V2 implementation lives on the `feat/v2-integrations` branch (sync foundation,
+  envelope encryption, scheduler, provider adapters). It reserves migrations
+  `0009_sync_foundation.sql` and `0010_matching.sql`; nothing V2 has merged into
+  `develop` yet.
+- Reconciliation (m2.6) and price-history backfill (m2.7) still need their own
+  plans before implementation.
 
 ---
 
@@ -94,10 +102,25 @@ Goal: stop typing what can be read; keep the sheet-like reconciliation.
 
 | Module | What | UCs | Depends on | Plan | Status |
 | --- | --- | --- | --- | --- | --- |
-| m3.1 | **Capture from screenshot** (upload → extract → confirm) | UC-06 | m1.3 | `19-capture.md` | planned |
+| m3.1 | **Capture** (camera/gallery/upload → extract → review → save) | UC-06 | m1.3 | `19-capture.md` | done |
 | m3.2 | **Budgets & alerts** per category | UC-36 | m1.6 | `20-budgets.md` | planned |
-| m3.3 | **Savings goals** with progress | UC-37 | m1.6 | `21-goals.md` | planned |
+| m3.3 | **Savings goals** with contributions and progress | UC-37 | m1.3 | `21-goals.md` | done |
 | m3.4 | **Comparison** vs age group / Mexican average with source + confidence | UC-35 | m1.6 | `22-comparison.md` | planned |
+| m3.5 | **Planning companion** (chat that clarifies planning doubts and drafts goals/contributions; never financial advice) | UC-47 | m3.3 | `23-planning-chat.md` | done |
+
+**V3 slice complete (2026-12-07):** capture, goals and the planning companion are
+implemented end-to-end (backend features + `/capture`, `/goals`, `/companion` UI,
+MSW-backed frontend tests and backend BDD tests). The OpenRouter model defaults to
+`anthropic/claude-haiku-5.5` and both AI paths stay disabled (503) without a key.
+
+Notes:
+- V3 capture/goals/companion use migrations `0011`–`0013`, leaving `0009`/`0010`
+  free for the V2 branch to merge first.
+- Goals progress is **manual contributions** (`goal_contributions`), not a
+  transaction: saving toward a goal is an allocation of money that usually stays
+  in the same custodian, so it must not double-count as spending/income. The
+  companion chat can draft contributions from conversation; the forecast on
+  `/insights` can suggest a projected date.
 
 ---
 

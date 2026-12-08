@@ -40,6 +40,31 @@ pub struct Config {
     /// Optional OpenRouter attribution header (`X-Title`).
     pub import_mapper_app_title: Option<String>,
     pub import_mapper_timeout_secs: u64,
+    /// Capture provider: `openai_compatible` (OpenRouter) or `disabled`.
+    pub capture_provider: String,
+    pub capture_base_url: String,
+    /// Env-only secret. Never logged, serialized or returned.
+    pub capture_api_key: Option<String>,
+    /// Required when capture is enabled (e.g. `anthropic/claude-haiku-5.5`).
+    pub capture_model: Option<String>,
+    pub capture_timeout_secs: u64,
+    pub capture_max_image_bytes: usize,
+    pub capture_http_referer: Option<String>,
+    pub capture_app_title: Option<String>,
+    pub capture_rate_limit_per_hour: u32,
+    /// Planning companion provider: `openai_compatible` (OpenRouter) or `disabled`.
+    pub companion_provider: String,
+    pub companion_base_url: String,
+    /// Env-only secret. Never logged, serialized or returned.
+    pub companion_api_key: Option<String>,
+    /// Required when the companion is enabled (e.g. `anthropic/claude-haiku-5.5`).
+    pub companion_model: Option<String>,
+    pub companion_timeout_secs: u64,
+    pub companion_history_turns: usize,
+    pub companion_max_message_chars: usize,
+    pub companion_rate_limit_per_hour: u32,
+    pub companion_http_referer: Option<String>,
+    pub companion_app_title: Option<String>,
 }
 
 impl fmt::Debug for Config {
@@ -82,6 +107,40 @@ impl fmt::Debug for Config {
                 "import_mapper_timeout_secs",
                 &self.import_mapper_timeout_secs,
             )
+            .field("capture_provider", &self.capture_provider)
+            .field("capture_base_url", &self.capture_base_url)
+            .field(
+                "capture_api_key",
+                &self.capture_api_key.as_ref().map(|_| "<redacted>"),
+            )
+            .field("capture_model", &self.capture_model)
+            .field("capture_timeout_secs", &self.capture_timeout_secs)
+            .field("capture_max_image_bytes", &self.capture_max_image_bytes)
+            .field("capture_http_referer", &self.capture_http_referer)
+            .field("capture_app_title", &self.capture_app_title)
+            .field(
+                "capture_rate_limit_per_hour",
+                &self.capture_rate_limit_per_hour,
+            )
+            .field("companion_provider", &self.companion_provider)
+            .field("companion_base_url", &self.companion_base_url)
+            .field(
+                "companion_api_key",
+                &self.companion_api_key.as_ref().map(|_| "<redacted>"),
+            )
+            .field("companion_model", &self.companion_model)
+            .field("companion_timeout_secs", &self.companion_timeout_secs)
+            .field("companion_history_turns", &self.companion_history_turns)
+            .field(
+                "companion_max_message_chars",
+                &self.companion_max_message_chars,
+            )
+            .field(
+                "companion_rate_limit_per_hour",
+                &self.companion_rate_limit_per_hour,
+            )
+            .field("companion_http_referer", &self.companion_http_referer)
+            .field("companion_app_title", &self.companion_app_title)
             .finish()
     }
 }
@@ -146,6 +205,33 @@ impl Config {
         let import_mapper_app_title = optional_value("IMPORT_MAPPER_APP_TITLE");
         let import_mapper_timeout_secs = parse_u64("IMPORT_MAPPER_TIMEOUT_SECS", 15)?;
 
+        let capture_api_key = optional_secret("CAPTURE_API_KEY");
+        let capture_provider = provider_flag("CAPTURE_PROVIDER", capture_api_key.is_some())?;
+        let capture_base_url = env::var("CAPTURE_BASE_URL")
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+            .unwrap_or_else(|| "https://openrouter.ai/api/v1".to_string());
+        let capture_model = optional_value("CAPTURE_MODEL");
+        let capture_timeout_secs = parse_u64("CAPTURE_TIMEOUT_SECS", 60)?;
+        let capture_max_image_bytes = parse_usize("CAPTURE_MAX_IMAGE_BYTES", 8 * 1024 * 1024)?;
+        let capture_http_referer = optional_value("CAPTURE_HTTP_REFERER");
+        let capture_app_title = optional_value("CAPTURE_APP_TITLE");
+        let capture_rate_limit_per_hour = parse_u32("CAPTURE_RATE_LIMIT_PER_HOUR", 30)?;
+
+        let companion_api_key = optional_secret("COMPANION_API_KEY");
+        let companion_provider = provider_flag("COMPANION_PROVIDER", companion_api_key.is_some())?;
+        let companion_base_url = env::var("COMPANION_BASE_URL")
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+            .unwrap_or_else(|| "https://openrouter.ai/api/v1".to_string());
+        let companion_model = optional_value("COMPANION_MODEL");
+        let companion_timeout_secs = parse_u64("COMPANION_TIMEOUT_SECS", 60)?;
+        let companion_history_turns = parse_usize("COMPANION_HISTORY_TURNS", 20)?;
+        let companion_max_message_chars = parse_usize("COMPANION_MAX_MESSAGE_CHARS", 2000)?;
+        let companion_rate_limit_per_hour = parse_u32("COMPANION_RATE_LIMIT_PER_HOUR", 30)?;
+        let companion_http_referer = optional_value("COMPANION_HTTP_REFERER");
+        let companion_app_title = optional_value("COMPANION_APP_TITLE");
+
         Ok(Self {
             database_url,
             port,
@@ -169,12 +255,39 @@ impl Config {
             import_mapper_http_referer,
             import_mapper_app_title,
             import_mapper_timeout_secs,
+            capture_provider,
+            capture_base_url,
+            capture_api_key,
+            capture_model,
+            capture_timeout_secs,
+            capture_max_image_bytes,
+            capture_http_referer,
+            capture_app_title,
+            capture_rate_limit_per_hour,
+            companion_provider,
+            companion_base_url,
+            companion_api_key,
+            companion_model,
+            companion_timeout_secs,
+            companion_history_turns,
+            companion_max_message_chars,
+            companion_rate_limit_per_hour,
+            companion_http_referer,
+            companion_app_title,
         })
     }
 
     /// Secure cookies whenever we are not in local development.
     pub fn cookie_secure(&self) -> bool {
         self.environment != "development"
+    }
+
+    pub fn capture_enabled(&self) -> bool {
+        self.capture_provider == "openai_compatible"
+    }
+
+    pub fn companion_enabled(&self) -> bool {
+        self.companion_provider == "openai_compatible"
     }
 }
 
@@ -194,6 +307,39 @@ fn parse_hours(name: &str, default: u64) -> Result<u64> {
             .parse::<u64>()
             .with_context(|| format!("{name} must be a non-negative integer number of hours")),
         Err(_) => Ok(default),
+    }
+}
+
+fn parse_u32(name: &str, default: u32) -> Result<u32> {
+    match env::var(name) {
+        Ok(value) => value
+            .trim()
+            .parse::<u32>()
+            .with_context(|| format!("{name} must be a non-negative integer")),
+        Err(_) => Ok(default),
+    }
+}
+
+fn parse_usize(name: &str, default: usize) -> Result<usize> {
+    match env::var(name) {
+        Ok(value) => value
+            .trim()
+            .parse::<usize>()
+            .with_context(|| format!("{name} must be a non-negative integer")),
+        Err(_) => Ok(default),
+    }
+}
+
+fn provider_flag(name: &str, key_present: bool) -> Result<String> {
+    match env::var(name)
+        .ok()
+        .map(|value| value.trim().to_ascii_lowercase())
+        .filter(|value| !value.is_empty())
+    {
+        Some(value) if value == "disabled" || value == "openai_compatible" => Ok(value),
+        Some(_) => anyhow::bail!("{name} must be `disabled` or `openai_compatible`"),
+        None if key_present => Ok("openai_compatible".to_string()),
+        None => Ok("disabled".to_string()),
     }
 }
 

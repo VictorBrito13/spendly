@@ -1,6 +1,9 @@
 pub mod auth;
+pub mod capture;
 pub mod catalogs;
+pub mod companion;
 pub mod dashboards;
+pub mod goals;
 pub mod health;
 pub mod imports;
 pub mod investments;

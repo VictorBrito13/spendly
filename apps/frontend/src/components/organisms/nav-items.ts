@@ -10,6 +10,7 @@ import {
   Receipt,
   Repeat,
   Settings,
+  Sparkles,
   Shield,
   Target,
   TrendingUp,
@@ -45,7 +46,8 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Planear",
     items: [
       { label: "Presupuestos", href: "/budgets", icon: Wallet, disabled: true },
-      { label: "Metas", href: "/goals", icon: Target, disabled: true },
+      { label: "Metas", href: "/goals", icon: Target },
+      { label: "Asistente", href: "/companion", icon: Sparkles },
       { label: "Recurrentes", href: "/recurring", icon: Repeat, disabled: true },
       {
         label: "Comparativa",
