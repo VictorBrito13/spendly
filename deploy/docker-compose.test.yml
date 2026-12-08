@@ -1,0 +1,81 @@
+# Spendly test stack (shared EC2).
+#
+# - Frontend under /test/pro-1 (Next basePath) and API under /test/pro-1-api.
+# - Host ports 3004/8084 so the nginx edge can reach them via
+#   host.docker.internal; MySQL is the shared spendly-mysql on spendly-net,
+#   schema test-spendly.
+name: spendly-test
+
+services:
+  backend:
+    image: spendly-backend:test
+    build:
+      context: ..
+      dockerfile: apps/backend/Dockerfile
+    container_name: spendly-test-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in the env file}
+      PORT: "8080"
+      ENVIRONMENT: test
+      RUST_LOG: ${RUST_LOG:-info,spendly_backend=debug}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in the env file}
+      ACCESS_TOKEN_TTL_SECS: ${ACCESS_TOKEN_TTL_SECS:-900}
+      REFRESH_TOKEN_TTL_SECS: ${REFRESH_TOKEN_TTL_SECS:-604800}
+      SPENDLY_BOOTSTRAP_ADMIN_EMAIL: ${SPENDLY_BOOTSTRAP_ADMIN_EMAIL:-}
+      SPENDLY_BOOTSTRAP_ADMIN_PASSWORD: ${SPENDLY_BOOTSTRAP_ADMIN_PASSWORD:-}
+      CMC_API_KEY: ${CMC_API_KEY:-}
+      COINGECKO_API_KEY: ${COINGECKO_API_KEY:-}
+      COINGECKO_BASE_URL: ${COINGECKO_BASE_URL:-https://api.coingecko.com/api/v3}
+      FRANKFURTER_BASE_URL: ${FRANKFURTER_BASE_URL:-https://api.frankfurter.dev}
+      PRICE_REFRESH_HOURS: ${PRICE_REFRESH_HOURS:-24}
+      PRICE_PROVIDER_ORDER: ${PRICE_PROVIDER_ORDER:-cmc,coingecko}
+      PRICE_FX_PROVIDER_ORDER: ${PRICE_FX_PROVIDER_ORDER:-cmc,coingecko,frankfurter}
+      IMPORT_MAPPER_PROVIDER: ${IMPORT_MAPPER_PROVIDER:-deterministic}
+      IMPORT_MAPPER_BASE_URL: ${IMPORT_MAPPER_BASE_URL:-https://openrouter.ai/api/v1}
+      IMPORT_MAPPER_API_KEY: ${IMPORT_MAPPER_API_KEY:-}
+      IMPORT_MAPPER_MODEL: ${IMPORT_MAPPER_MODEL:-anthropic/claude-haiku-5.5}
+      IMPORT_MAPPER_TIMEOUT_SECS: ${IMPORT_MAPPER_TIMEOUT_SECS:-60}
+      IMPORT_MAPPER_HTTP_REFERER: ${IMPORT_MAPPER_HTTP_REFERER:-https://github.com/VictorBrito13/spendly}
+      IMPORT_MAPPER_APP_TITLE: ${IMPORT_MAPPER_APP_TITLE:-Spendly Test}
+    ports:
+      - "8084:8080"
+    networks:
+      - spendly-net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health/db"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  frontend:
+    image: spendly-frontend:test
+    build:
+      context: ../apps/frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_BASE_PATH: /test/pro-1
+        NEXT_PUBLIC_API_BASE: /test/pro-1-api/v1
+    container_name: spendly-test-web
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      NEXT_PUBLIC_BASE_PATH: /test/pro-1
+      NEXT_PUBLIC_API_BASE: /test/pro-1-api/v1
+    ports:
+      - "3004:3000"
+    networks:
+      - spendly-net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/test/pro-1/manifest.webmanifest').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+networks:
+  spendly-net:
+    external: true
+    name: spendly-net
