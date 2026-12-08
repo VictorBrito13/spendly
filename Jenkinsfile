@@ -20,7 +20,7 @@ pipeline {
         booleanParam(
             name: 'FULL_TEST_SUITE',
             defaultValue: false,
-            description: 'Run the complete backend integration suite (slower). Off = unit tests + one smoke integration test per feature.'
+            description: 'Run the complete backend suite with clippy and the full frontend suite/build (slower). Off = fast unit + smoke subset.'
         )
     }
 
@@ -97,25 +97,16 @@ pipeline {
                         sh -c '
                             set -eu
                             cargo fmt --check
-                            cargo clippy --all-targets -- -D warnings
                             if [ "$FULL_TEST_SUITE" = "true" ]; then
+                                cargo clippy --all-targets -- -D warnings
                                 cargo test --workspace
                                 exit 0
                             fi
-                            cargo test --workspace --lib
                             cargo test --test features -- unit
                             for t in \
-                                auth::integration::service_test::given_existing_email_when_register_then_email_taken \
                                 transactions::integration::http_test::given_owner_when_creating_income_expense_and_transfer_then_rows_are_server_owned \
-                                transactions::integration::http_test::given_foreign_owner_when_reading_or_mutating_then_404_and_no_leak \
-                                goals::integration::service_test::given_goal_and_contributions_when_listed_then_progress_and_pace \
                                 capture::integration::service_test::given_an_image_when_extracted_and_committed_then_capture_transaction \
-                                companion::integration::service_test::given_a_goal_proposal_when_sent_then_messages_persist_and_proposal_validates \
-                                imports::integration::http_test::given_multipart_upload_when_valid_then_201_preview_and_detail \
-                                prices::integration::http_test::given_cmc_and_coingecko_fail_fx_when_refreshing_then_frankfurter_row_is_written \
-                                dashboards::integration::http_test::given_income_real_non_real_and_transfer_when_dashboard_then_classification_matches \
-                                investments::integration::http_test::given_owner_a_creates_buy_when_owner_b_lists_then_rows_are_isolated \
-                                catalogs::integration::http_test::given_catalogs_in_use_when_deleting_then_conflict_and_rows_remain
+                                companion::integration::service_test::given_a_goal_proposal_when_sent_then_messages_persist_and_proposal_validates
                             do
                                 cargo test --test features -- "$t" --exact
                             done
@@ -147,8 +138,28 @@ pipeline {
                     docker run --rm \
                         -v "$WORKSPACE":/src -w /src/apps/frontend \
                         -v spendly-pnpm-store:/root/.local/share/pnpm/store \
+                        -e FULL_TEST_SUITE="$FULL_TEST_SUITE" \
                         "$NODE_IMAGE" \
-                        sh -c 'corepack enable && corepack prepare pnpm@11.9.0 --activate && pnpm install --frozen-lockfile && pnpm lint && pnpm exec next typegen && pnpm exec tsc --noEmit && pnpm test && pnpm build'
+                        sh -c '
+                            set -eu
+                            corepack enable
+                            corepack prepare pnpm@11.9.0 --activate
+                            pnpm install --frozen-lockfile --store-dir /root/.local/share/pnpm/store
+                            pnpm lint
+                            pnpm exec next typegen
+                            pnpm exec tsc --noEmit
+                            if [ "$FULL_TEST_SUITE" = "true" ]; then
+                                pnpm test
+                                pnpm build
+                            else
+                                pnpm exec vitest run \
+                                    tests/features/auth/integration/password-form.test.tsx \
+                                    tests/features/transactions/integration/list-page.test.tsx \
+                                    tests/features/goals/integration/goals-page.test.tsx \
+                                    tests/features/capture/integration/capture-page.test.tsx \
+                                    tests/features/companion/integration/companion-page.test.tsx
+                            fi
+                        '
                 '''
             }
         }
