@@ -104,6 +104,7 @@ function RegisterForm() {
       <form
         className="flex flex-col gap-5"
         noValidate
+        method="post"
         onSubmit={(event) => {
           void onSubmit(event)
         }}

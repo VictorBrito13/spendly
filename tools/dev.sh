@@ -97,6 +97,13 @@ if [[ ! -f apps/frontend/.env && -f apps/frontend/.env.example ]]; then
   cp apps/frontend/.env.example apps/frontend/.env
 fi
 
+# Next.js/Turbopack cannot load a shared (symlinked) node_modules, so make sure
+# this worktree has its own install before starting the web app.
+if [[ ! -d apps/frontend/node_modules ]]; then
+  echo "Installing frontend dependencies (pnpm install)..."
+  pnpm --prefix apps/frontend install
+fi
+
 # Export the backend env so both the SQLx macros and the runtime see it.
 set -a
 # shellcheck disable=SC1091
@@ -104,7 +111,24 @@ source ./.env
 set +a
 
 # --- database ---------------------------------------------------------------
-if [[ "$START_DB" == "1" ]]; then
+# Port from DATABASE_URL (mysql://user:pass@host:port/db), default 3306.
+db_port() {
+  local url="${DATABASE_URL:-}"
+  local hostport="${url##*@}"
+  hostport="${hostport%%/*}"
+  if [[ "$hostport" == *:* ]]; then
+    local port="${hostport##*:}"
+    if [[ "$port" =~ ^[0-9]+$ ]]; then
+      echo "$port"
+      return
+    fi
+  fi
+  echo 3306
+}
+
+if [[ "$START_DB" == "1" ]] && port_in_use "$(db_port)"; then
+  echo "MySQL already reachable on port $(db_port); using it instead of docker compose."
+elif [[ "$START_DB" == "1" ]]; then
   if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
     echo "Starting MySQL (docker compose)..."
     docker compose up -d mysql >/dev/null
