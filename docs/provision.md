@@ -22,7 +22,7 @@ Related: `docs/development-standard.md`, `docs/evaluation_criteria.md`,
 | Jenkins credentials | `GIT_TOKEN`; Secret-file `pmng-env` (fileName `.env`) |
 | Jenkins job pattern | Pipeline from SCM, branch `*/test`, script `Jenkinsfile` |
 | Docker | Compose v5.5.1; jenkins user is in the `docker` group |
-| Other projects | `pmng` (running practice), `cafe-nube` (Postgres) and `MiMandado` in `integradora/` |
+| Other projects | `pmng` (running practice), `cafe-nube` (MySQL 8.4) and `MiMandado` in `integradora/` |
 
 Spendly must **reuse** the existing edge, certificate and Jenkins. Only its
 prefixes, DB, app stack and two pipeline jobs are added.
@@ -85,8 +85,8 @@ There is **one deployment** (prod). The `test` branch only runs tests.
         └───────────────────────────────────────────────────────┘
 ```
 
-Other apps keep their own stacks/databases (cafe-nube uses Postgres). Spendly
-does not touch them.
+Other apps keep their own stacks/databases (cafe-nube uses MySQL 8.4 in its own
+container). Spendly does not touch them.
 
 ---
 
@@ -280,7 +280,8 @@ but the security group keeps them unreachable from the internet.
 - `pmng` keeps `/pmng` and `/pmng-api` (ports 5173/8089).
 - `cafe-nube` / `MiMandado` (in `integradora/`) keep their own Compose stacks and
   databases; add their prefixes to the same nginx server block when they are
-  deployed (cafe-nube already uses PostgreSQL, so it stays on its own DB).
+  deployed (cafe-nube now uses MySQL 8.4 in its own container, so it stays on
+  its own DB).
 - Only 22/80/443/8080/3306 are open in the security group.
 - RAM is ~1.9 GiB with no swap: add the swap file and stop unused practice
   containers before running Jenkins builds + MySQL + the apps.
