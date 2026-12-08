@@ -23,3 +23,12 @@ mod dashboards;
 
 #[path = "features/imports/mod.rs"]
 mod imports;
+
+#[path = "features/goals/mod.rs"]
+mod goals;
+
+#[path = "features/capture/mod.rs"]
+mod capture;
+
+#[path = "features/companion/mod.rs"]
+mod companion;

@@ -5,7 +5,8 @@ use std::time::Duration;
 use spendly_backend::features::investments::adapters::import_writer::InvestmentImportWriter;
 use spendly_backend::features::transactions::adapters::import_writer::TransactionImportWriter;
 use spendly_backend::features::{
-    auth, catalogs, dashboards, imports, investments, prices, transactions,
+    auth, capture, catalogs, companion, dashboards, goals, imports, investments, prices,
+    transactions,
 };
 use spendly_backend::shared::{
     config::Config, db, jobs, rate_limit::RateLimiter, router, state::AppState,
@@ -29,6 +30,9 @@ async fn main() -> anyhow::Result<()> {
     let prices = prices::build(pool.clone(), &config);
     let portfolio = investments::build_portfolio_reader(investments.clone(), pool.clone());
     let dashboards = dashboards::build(pool.clone(), portfolio);
+    let goals = goals::build(pool.clone());
+    let capture = capture::build(pool.clone(), transactions.clone(), &config);
+    let companion = companion::build(pool.clone(), goals.clone(), dashboards.clone(), &config);
     let transaction_writer = Arc::new(TransactionImportWriter::new(transactions.clone()));
     let investment_writer = Arc::new(InvestmentImportWriter::new(investments.clone()));
     let imports = imports::build(pool.clone(), transaction_writer, investment_writer, &config);
@@ -48,6 +52,9 @@ async fn main() -> anyhow::Result<()> {
         investments,
         prices,
         dashboards,
+        goals,
+        capture,
+        companion,
         imports,
         cookie_secure: config.cookie_secure(),
         rate_limiter: Arc::new(RateLimiter::new(20, Duration::from_secs(60))),

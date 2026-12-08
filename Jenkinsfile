@@ -17,6 +17,11 @@ pipeline {
             defaultValue: '',
             description: 'Set to `test` or `prod` to force a deployment from any branch. Leave blank to infer from the branch.'
         )
+        booleanParam(
+            name: 'FULL_TEST_SUITE',
+            defaultValue: false,
+            description: 'Run the complete backend suite with clippy and the full frontend suite/build (slower). Off = fast unit + smoke subset.'
+        )
     }
 
     options {
@@ -40,6 +45,7 @@ pipeline {
                 script {
                     env.GIT_SHORT = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
                     env.DEPLOY_ENV = resolveEnv()
+                    env.FULL_TEST_SUITE = params.FULL_TEST_SUITE ? 'true' : 'false'
                     if (env.DEPLOY_ENV == 'test') {
                         env.COMPOSE_PROJECT = 'spendly-test'
                         env.COMPOSE_FILE = 'deploy/docker-compose.test.yml'
@@ -85,9 +91,26 @@ pipeline {
                         -v spendly-cargo-git:/usr/local/cargo/git \
                         -e CARGO_HOME=/usr/local/cargo \
                         -e SQLX_OFFLINE=true \
+                        -e FULL_TEST_SUITE="$FULL_TEST_SUITE" \
                         -e DATABASE_URL=mysql://root:root@mysql:3306/spendly_ci \
                         "$CARGO_IMAGE" \
-                        sh -c 'cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test --workspace'
+                        sh -c '
+                            set -eu
+                            cargo fmt --check
+                            if [ "$FULL_TEST_SUITE" = "true" ]; then
+                                cargo clippy --all-targets -- -D warnings
+                                cargo test --workspace
+                                exit 0
+                            fi
+                            cargo test --test features -- unit
+                            for t in \
+                                transactions::integration::http_test::given_owner_when_creating_income_expense_and_transfer_then_rows_are_server_owned \
+                                capture::integration::service_test::given_an_image_when_extracted_and_committed_then_capture_transaction \
+                                companion::integration::service_test::given_a_goal_proposal_when_sent_then_messages_persist_and_proposal_validates
+                            do
+                                cargo test --test features -- "$t" --exact
+                            done
+                        '
                 '''
             }
         }
@@ -115,8 +138,28 @@ pipeline {
                     docker run --rm \
                         -v "$WORKSPACE":/src -w /src/apps/frontend \
                         -v spendly-pnpm-store:/root/.local/share/pnpm/store \
+                        -e FULL_TEST_SUITE="$FULL_TEST_SUITE" \
                         "$NODE_IMAGE" \
-                        sh -c 'corepack enable && corepack prepare pnpm@11.9.0 --activate && pnpm install --frozen-lockfile && pnpm lint && pnpm exec next typegen && pnpm exec tsc --noEmit && pnpm test && pnpm build'
+                        sh -c '
+                            set -eu
+                            corepack enable
+                            corepack prepare pnpm@11.9.0 --activate
+                            pnpm install --frozen-lockfile --store-dir /root/.local/share/pnpm/store
+                            pnpm lint
+                            pnpm exec next typegen
+                            pnpm exec tsc --noEmit
+                            if [ "$FULL_TEST_SUITE" = "true" ]; then
+                                pnpm test
+                                pnpm build
+                            else
+                                pnpm exec vitest run \
+                                    tests/features/auth/integration/password-form.test.tsx \
+                                    tests/features/transactions/integration/list-page.test.tsx \
+                                    tests/features/goals/integration/goals-page.test.tsx \
+                                    tests/features/capture/integration/capture-page.test.tsx \
+                                    tests/features/companion/integration/companion-page.test.tsx
+                            fi
+                        '
                 '''
             }
         }

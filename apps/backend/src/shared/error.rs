@@ -28,6 +28,15 @@ pub enum AppError {
     #[error("{message}")]
     TooManyRequests { code: &'static str, message: String },
 
+    #[error("{message}")]
+    BadGateway { code: &'static str, message: String },
+
+    #[error("{message}")]
+    PayloadTooLarge { code: &'static str, message: String },
+
+    #[error("{message}")]
+    ServiceUnavailable { code: &'static str, message: String },
+
     #[error("internal error")]
     Internal,
 
@@ -77,6 +86,27 @@ impl AppError {
             message: message.into(),
         }
     }
+
+    pub fn bad_gateway(code: &'static str, message: impl Into<String>) -> Self {
+        Self::BadGateway {
+            code,
+            message: message.into(),
+        }
+    }
+
+    pub fn payload_too_large(code: &'static str, message: impl Into<String>) -> Self {
+        Self::PayloadTooLarge {
+            code,
+            message: message.into(),
+        }
+    }
+
+    pub fn service_unavailable(code: &'static str, message: impl Into<String>) -> Self {
+        Self::ServiceUnavailable {
+            code,
+            message: message.into(),
+        }
+    }
 }
 
 impl IntoResponse for AppError {
@@ -107,6 +137,24 @@ impl IntoResponse for AppError {
                 StatusCode::TOO_MANY_REQUESTS,
                 *code,
                 "Too many requests",
+                message.clone(),
+            ),
+            AppError::BadGateway { code, message } => (
+                StatusCode::BAD_GATEWAY,
+                *code,
+                "Upstream provider error",
+                message.clone(),
+            ),
+            AppError::PayloadTooLarge { code, message } => (
+                StatusCode::PAYLOAD_TOO_LARGE,
+                *code,
+                "Payload too large",
+                message.clone(),
+            ),
+            AppError::ServiceUnavailable { code, message } => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                *code,
+                "Service unavailable",
                 message.clone(),
             ),
             AppError::Internal => {

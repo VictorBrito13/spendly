@@ -191,6 +191,9 @@ pub fn build_app(pool: &MySqlPool, service: Arc<DashboardsService>) -> (Router, 
         Arc::new(InvestmentImportWriter::new(investments.clone())),
     );
     let state = AppState {
+        goals: spendly_backend::features::goals::build(pool.clone()),
+        capture: spendly_backend::features::capture::build_unconfigured(pool.clone()),
+        companion: spendly_backend::features::companion::build_unconfigured(pool.clone()),
         pool: pool.clone(),
         auth: Arc::new(auth_service(pool)),
         catalogs: catalogs::build(pool.clone()),

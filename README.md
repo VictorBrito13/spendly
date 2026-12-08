@@ -25,10 +25,25 @@ The app is read-only with respect to money: it records and analyses, it never mo
 - Imports: CSV/Sheets-export history import with header detection, deterministic or
   optional AI header mapping via OpenRouter (headers only), preview, duplicate
   detection and idempotent confirm.
+- Capture: camera, gallery or drag-and-drop image, multimodal extraction via
+  OpenRouter (image discarded after extraction), review and batch save.
+- Goals: savings goals with manual contributions, progress and monthly pace.
+- Planning companion: chat that clarifies planning doubts and drafts goals or
+  contributions for the user to confirm (never financial advice or predictions).
 - PWA shell, dark/light themes, offline fallback, Playwright E2E, Docker images and
   a Compose stack.
 
-Phase 1 of the roadmap is complete; Phase 2 (read-only integrations) is next.
+Phase 1 of the roadmap is complete. V2 integrations live on their own branch and
+the V3 capture/goals/companion slice is implemented (`docs/develop/project/roadmap.md`).
+
+## AI features (optional)
+
+Capture and the planning companion use an OpenAI-compatible endpoint (OpenRouter
+by default) and are **disabled without a key** (they return `503`). Configure them
+with the `CAPTURE_*` and `COMPANION_*` variables in `.env.example`; the default
+model is `anthropic/claude-haiku-5.5`. Captured images are sent once for extraction
+and never stored; the companion can only draft goals/contributions, which the user
+must confirm.
 
 ## Repository layout
 

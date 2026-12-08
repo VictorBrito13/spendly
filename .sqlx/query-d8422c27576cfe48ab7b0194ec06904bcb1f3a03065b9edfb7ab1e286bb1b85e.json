@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE goals\n               SET name = ?, target_amount = ?, target_date = ?, note = ?, status = ?,\n                   updated_at = ?\n               WHERE id = ? AND owner_id = ? AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "d8422c27576cfe48ab7b0194ec06904bcb1f3a03065b9edfb7ab1e286bb1b85e"
+}

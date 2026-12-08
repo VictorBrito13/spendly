@@ -4,4 +4,6 @@
 worktree:
   sharedDirectories:
     - target
-    - apps/frontend/node_modules
+    # Do not share apps/frontend/node_modules: Next.js/Turbopack refuses to load
+    # packages from outside the project root, so each worktree installs its own
+    # (pnpm hardlinks from the shared store, so it is fast and cheap).

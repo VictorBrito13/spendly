@@ -415,6 +415,9 @@ pub fn build_state(pool: MySqlPool) -> AppState {
         0,
     ));
     AppState {
+        goals: spendly_backend::features::goals::build(pool.clone()),
+        capture: spendly_backend::features::capture::build_unconfigured(pool.clone()),
+        companion: spendly_backend::features::companion::build_unconfigured(pool.clone()),
         pool,
         auth,
         catalogs,
