@@ -84,6 +84,7 @@ money data) and `super_admin` (manages users/roles and the main catalogs). See
 | UC-35 | Comparison with reference figures | Your figures against your age group and the Mexican average, with source and confidence. | V3 |
 | UC-36 | Budgets and alerts | A limit per category and a warning as you approach it. | V3 |
 | UC-37 | Savings goals | A goal with an amount and date, and progress toward it. | V3 |
+| UC-47 | Planning companion | Chat with an in-app companion that clarifies planning doubts (inflation, deadlines, how much to set aside) and drafts savings goals or contributions for the user to confirm. It is a companion, not an advisor: it never predicts prices or recommends specific investments. | V3 |
 
 ### 2.5 Cross-cutting
 
