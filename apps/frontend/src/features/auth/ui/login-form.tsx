@@ -110,7 +110,7 @@ function LoginForm() {
         }}
       >
         <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold tracking-tight">Iniciar sesión</h1>
+          <h1 className="text-xl font-semibold tracking-tight">Sesion iniciada</h1>
           <p className="text-sm text-muted-foreground">
             Tus gastos, ingresos e inversiones en un solo lugar.
           </p>
